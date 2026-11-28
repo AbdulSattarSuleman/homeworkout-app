@@ -2,7 +2,7 @@
 // IMPORTANT: when you change any ?v= number in web/index.html, change the SAME
 // number in PRECACHE_URLS below AND bump CACHE_NAME, or offline mode will miss files.
 // Whenever index.html or referenced assets change, bump the cache version here.
-const CACHE_NAME = 'hw-app-v3.20';
+const CACHE_NAME = 'hw-app-v3.21';
 const RUNTIME_CACHE = 'hw-runtime-v1';
 const RUNTIME_CACHE_LIMIT = 120; // pictures + animations kept for offline use
 
@@ -17,7 +17,7 @@ const PRECACHE_URLS = [
   'js/plan.js?v=3.15',
   'js/visuals.js?v=3.15',
   'js/telemetry.js?v=3.15',
-  'js/homeworkout.js?v=3.19',
+  'js/homeworkout.js?v=3.21',
   'data/exercises_database.json',
   'assets/img/logo-icon.png',
   'assets/img/logo-icon-192.png',
@@ -150,3 +150,105 @@ self.addEventListener('fetch', event => {
     })
   );
 });
+
+// ─── PHASE 4: REMINDER NOTIFICATIONS ────────────────────────────────────────
+// The main app sends a message: { type: 'SCHEDULE_REMINDER', reminders: [...] }
+// Each reminder: { hour, minute, days: [0-6], label }
+// The SW stores them and checks every time it wakes up (page load / fetch).
+
+let _reminderCheckTimer = null;
+
+function scheduleReminderCheck() {
+  if (_reminderCheckTimer) return;
+  _reminderCheckTimer = setTimeout(checkAndFireReminders, 60 * 1000); // check every minute
+}
+
+async function checkAndFireReminders() {
+  _reminderCheckTimer = null;
+  try {
+    const cache = await caches.open('hw-reminders-v1');
+    const resp = await cache.match('reminders');
+    if (!resp) { scheduleReminderCheck(); return; }
+    const reminders = await resp.json();
+    if (!Array.isArray(reminders) || reminders.length === 0) { scheduleReminderCheck(); return; }
+
+    const now = new Date();
+    const todayDay = now.getDay();   // 0=Sun … 6=Sat
+    const nowH = now.getHours();
+    const nowM = now.getMinutes();
+
+    // Track fired notifications to avoid repeats within the same minute
+    const firedResp = await cache.match('fired-today');
+    const firedToday = firedResp ? await firedResp.json() : {};
+    const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+
+    for (const r of reminders) {
+      if (!r.enabled) continue;
+      if (!r.days.includes(todayDay)) continue;
+      if (r.hour !== nowH || r.minute !== nowM) continue;
+
+      const fireKey = `${todayKey}-${r.hour}-${r.minute}`;
+      if (firedToday[fireKey]) continue; // already fired this minute today
+
+      // Fire the notification
+      await self.registration.showNotification('🏋️ Time to train!', {
+        body: r.label || "Your workout is waiting. Let's go! 💪",
+        icon: 'assets/img/logo-icon-192.png',
+        badge: 'assets/img/logo-icon-192.png',
+        tag: 'hw-reminder',
+        renotify: true,
+        vibrate: [200, 100, 200],
+        data: { url: self.registration.scope + 'index.html#training' }
+      });
+
+      firedToday[fireKey] = true;
+    }
+
+    await cache.put('fired-today', new Response(JSON.stringify(firedToday)));
+  } catch (e) {
+    // silently ignore — notifications are non-critical
+  }
+  scheduleReminderCheck();
+}
+
+// Listen for messages from the main app
+self.addEventListener('message', async (event) => {
+  if (!event.data) return;
+
+  if (event.data.type === 'SCHEDULE_REMINDER') {
+    const reminders = event.data.reminders || [];
+    const cache = await caches.open('hw-reminders-v1');
+    await cache.put('reminders', new Response(JSON.stringify(reminders)));
+    scheduleReminderCheck();
+  }
+
+  if (event.data.type === 'CLEAR_REMINDERS') {
+    const cache = await caches.open('hw-reminders-v1');
+    await cache.delete('reminders');
+  }
+});
+
+// Handle notification click — open the app to today's workout
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url)
+    ? event.notification.data.url
+    : self.registration.scope;
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.includes(self.registration.scope) && 'focus' in client) {
+          client.focus();
+          client.postMessage({ type: 'OPEN_TAB', tab: 'training' });
+          return;
+        }
+      }
+      return clients.openWindow(targetUrl);
+    })
+  );
+});
+
+// Start checking when SW activates
+self.addEventListener('activate', () => scheduleReminderCheck());
+self.addEventListener('fetch', () => scheduleReminderCheck());
