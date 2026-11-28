@@ -69,7 +69,7 @@ before switching computers.
 - Phase 2: phone app (install to Home Screen, works offline, syncs later). Version 3.19.
 - **Phase 3: own images.** Replaced Cali Move assets with custom originals. App icon (logo-icon.png), 4 badge medals, hero banner, 5 workout photos. Saved to web/assets/img/. Version 3.20.
 - **Phase 4: reminders.** Workout reminder schedule and browser notifications via Service Worker. Version 3.21.
-- **Phase 5: UX & trainer features.** Dark mode toggle, screen keep-awake (Wake Lock API) during workouts, and exercise history verification. Version 3.22.
+- **Phase 5: UX & trainer features.** Dark mode toggle, screen keep-awake (Wake Lock API) during workouts, and exercise history verification. Version 3.24.
 
 ## Next phases
 
