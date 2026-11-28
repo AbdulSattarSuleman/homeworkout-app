@@ -896,7 +896,7 @@ const HomeWorkoutApp = {
     
     if (!exercises || exercises.length === 0) {
       workoutsList.innerHTML = `
-        <div style="text-align: center; padding: 28px 16px; color: var(--text-muted); background: #FFFFFF; border-radius: 16px;">
+        <div style="text-align: center; padding: 28px 16px; color: var(--text-muted); background: var(--surface-card); border-radius: 16px;">
           <p style="font-weight: 700; margin-bottom: 6px;">No exercises found for this filter</p>
           <button class="fw-start-btn" style="background: var(--brand-blue); color: #FFF;" onclick="HomeWorkoutApp.switchFocusLocation('All'); HomeWorkoutApp.switchFocusLevel('All');">Show All Exercises</button>
         </div>
@@ -4599,7 +4599,7 @@ const HomeWorkoutApp = {
 
     container.innerHTML = `
       <!-- User Profile Card -->
-      <div style="background: #FFFFFF; border-radius: 18px; padding: 18px; box-shadow: var(--shadow-card); margin-bottom: 16px;">
+      <div style="background: var(--surface-card); border-radius: 18px; padding: 18px; box-shadow: var(--shadow-card); margin-bottom: 16px;">
         <div style="display: flex; align-items: center; justify-content: space-between;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #0052FF, #3B82F6); color: #FFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; box-shadow: 0 4px 10px rgba(0, 82, 255, 0.25);">
@@ -4622,7 +4622,7 @@ const HomeWorkoutApp = {
       ${installHintHtml}
 
       <!-- Settings & Controls Card -->
-      <div style="background: #FFFFFF; border-radius: 18px; padding: 18px; box-shadow: var(--shadow-card); margin-bottom: 20px;">
+      <div style="background: var(--surface-card); border-radius: 18px; padding: 18px; box-shadow: var(--shadow-card); margin-bottom: 20px;">
         <!-- Training Plan Row -->
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--border-divider); padding-bottom: 14px;">
           <div>
@@ -4831,7 +4831,7 @@ const HomeWorkoutApp = {
     modal.id = 'reminderModal';
     modal.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0.45);';
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:24px 20px 36px;box-shadow:0 -4px 32px rgba(0,0,0,0.15);">
+      <div style="background:var(--surface-card);color:var(--text-main);border:1px solid var(--border-subtle);border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:24px 20px 36px;box-shadow:0 -4px 32px rgba(0,0,0,0.15);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
           <h3 style="font-weight:900;font-size:1.1rem;margin:0;">? Workout Reminders</h3>
           <button onclick="document.getElementById('reminderModal').remove()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#888;">?</button>
@@ -4853,7 +4853,7 @@ const HomeWorkoutApp = {
           <div style="font-weight:700;font-size:0.88rem;color:#888;margin-bottom:8px;">TIME</div>
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="number" id="reminderHour" min="0" max="23" value="${hVal}"
-              style="width:64px;text-align:center;font-size:1.4rem;font-weight:800;border:2px solid #E5E7EB;border-radius:12px;padding:8px 4px;outline:none;"
+              style="width:64px;text-align:center;font-size:1.4rem;font-weight:800;border:2px solid var(--border-subtle);background:var(--surface-input);color:var(--text-main);border-radius:12px;padding:8px 4px;outline:none;"
               oninput="this.value=Math.min(23,Math.max(0,parseInt(this.value)||0))">
             <span style="font-size:1.6rem;font-weight:800;color:#0052FF;">:</span>
             <input type="number" id="reminderMinute" min="0" max="59" value="${mVal}"
