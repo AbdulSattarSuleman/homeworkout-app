@@ -40,6 +40,7 @@ const HomeWorkoutApp = {
   showAllRecords: false,
 
   async init() {
+    this._applyTheme(); // Phase 5: apply saved dark/light mode on load
     this.activeFocusLevel = HomeWorkoutStore.getUserLevel();
 
     // 0. Coming back from a sign-in link (Google, email confirmation, password reset)?
@@ -1690,6 +1691,7 @@ const HomeWorkoutApp = {
   // INTERACTIVE WORKOUT SESSION RUNNER (START DAY 1 & FOCUS)
   // ========================================================
   startWorkoutSession(challengeId, dayNumber = 1) {
+    this.requestWakeLock(); // Phase 5: keep screen on during workout
     const challenge = HomeWorkoutStore.getChallengeById(challengeId);
     this.activeWorkout = { ...challenge, currentDay: dayNumber, title: `${challenge.title} · DAY ${dayNumber}` };
     this.activeExerciseIndex = 0;
@@ -4677,6 +4679,20 @@ const HomeWorkoutApp = {
           </button>
         </div>
 
+        <!-- Dark Mode Row (Phase 5) -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--border-divider); padding-bottom: 14px;">
+          <div>
+            <h4 style="font-weight: 800; font-size: 0.95rem; color: var(--text-main); margin: 0 0 2px 0;">🌙 Dark Mode</h4>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Easy on the eyes at night</span>
+          </div>
+          <label style="position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0;">
+            <input type="checkbox" id="darkModeToggle" ${HomeWorkoutApp._isDarkMode() ? 'checked' : ''} onchange="HomeWorkoutApp.toggleDarkMode(this.checked)" style="opacity:0;width:0;height:0;">
+            <span style="position:absolute;cursor:pointer;inset:0;background:${HomeWorkoutApp._isDarkMode() ? '#0052FF' : '#ccc'};border-radius:28px;transition:.2s;">
+              <span style="position:absolute;height:22px;width:22px;left:${HomeWorkoutApp._isDarkMode() ? '23' : '3'}px;top:3px;background:#fff;border-radius:50%;transition:.2s;display:block;"></span>
+            </span>
+          </label>
+        </div>
+
         <!-- Reset All Progress Row -->
         <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px;">
           <div>
@@ -4713,6 +4729,31 @@ const HomeWorkoutApp = {
   },
 
 
+  
+  // ─── PHASE 5: DARK MODE & SCREEN WAKE LOCK ───────────────────────────────
+
+  /** Returns true if dark mode is currently active */
+  _isDarkMode() {
+    return localStorage.getItem('hw_dark_mode') === 'true';
+  },
+
+  /** Apply theme on page load (call early in init) */
+  _applyTheme() {
+    if (this._isDarkMode()) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  },
+
+  /** Toggle dark/light mode */
+  toggleDarkMode(enabled) {
+    localStorage.setItem('hw_dark_mode', enabled ? 'true' : 'false');
+    this._applyTheme();
+  },
+
+
+
   // --- PHASE 4: REMINDERS --------------------------------------------------
 
   /** Returns a human-readable summary of the current reminder schedule */
@@ -4724,7 +4765,7 @@ const HomeWorkoutApp = {
       const days = r.days.map(d => dayNames[d]).join(', ');
       const h = String(r.hour).padStart(2,'0');
       const m = String(r.minute).padStart(2,'0');
-      return `On � ${days} at ${h}:${m}`;
+      return `On � ${days} at ${h}:${m}`;
     } catch { return 'Off'; }
   },
 
@@ -4754,7 +4795,7 @@ const HomeWorkoutApp = {
       permission = await Notification.requestPermission();
     }
     if (permission === 'denied') {
-      alert('?? Notifications are blocked.\n\nTo enable reminders:\n� Chrome: tap the ?? lock icon in the address bar ? Notifications ? Allow\n� Safari: Settings ? Notifications ? Home Workout ? Allow');
+      alert('?? Notifications are blocked.\n\nTo enable reminders:\n� Chrome: tap the ?? lock icon in the address bar ? Notifications ? Allow\n� Safari: Settings ? Notifications ? Home Workout ? Allow');
       return;
     }
 
