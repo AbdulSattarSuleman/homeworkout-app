@@ -189,6 +189,20 @@
   color: var(--text-muted);
 }
 
+
+[data-theme="dark"] .coach-banner {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+[data-theme="dark"] .coach-quote-text {
+  color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .coach-avatar-box {
+  background: var(--surface-card);
+}
+
 [data-theme="dark"] .routine-card-title {
   color: var(--text-main);
 }
@@ -557,13 +571,13 @@ body {
   flex-shrink: 0;
   border-radius: var(--radius-full);
   overflow: hidden;
-  background: #FFFFFF;
+  background: var(--surface-card);
 }
 
 .coach-quote-text {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #1F2937;
+  color: var(--text-main);
   line-height: 1.35;
 }
 
@@ -1223,7 +1237,7 @@ body {
 }
 
 .fw-detail-target {
-  color: #374151;
+  color: var(--text-main);
 }
 
 .fw-detail-equip {
