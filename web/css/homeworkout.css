@@ -105,6 +105,149 @@
   border-color: var(--border-subtle);
 }
 /* --------------------------------------------------------------------------- */
+
+/* Dark mode: all cards & containers */
+[data-theme="dark"] .routine-card,
+[data-theme="dark"] .focus-workout-card,
+[data-theme="dark"] .today-plan-card,
+[data-theme="dark"] .weekly-goal-card,
+[data-theme="dark"] .challenge-card,
+[data-theme="dark"] .level-select-card,
+[data-theme="dark"] .swap-option-card,
+[data-theme="dark"] .explorer-controls-card,
+[data-theme="dark"] .timeline-card,
+[data-theme="dark"] .progress-summary-card,
+[data-theme="dark"] .progress-section-card,
+[data-theme="dark"] .progress-ex-row,
+[data-theme="dark"] .cardio-finisher-card,
+[data-theme="dark"] .workout-runner-modal,
+[data-theme="dark"] .workout-runner-modal.plan-mode .runner-controls-row,
+[data-theme="dark"] .bottom-sheet-box,
+[data-theme="dark"] .pro-modal-box {
+  background: var(--surface-card) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* Dark mode: pills, chips, and segmented controls */
+[data-theme="dark"] .segmented-control,
+[data-theme="dark"] .exp-segmented-row {
+  background: var(--surface-subtle);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .seg-btn,
+[data-theme="dark"] .exp-seg-btn {
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .seg-btn.active,
+[data-theme="dark"] .exp-seg-btn.active {
+  background: var(--surface-card);
+  color: var(--brand-blue);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .focus-chip-btn,
+[data-theme="dark"] .exp-filter-pill,
+[data-theme="dark"] .exp-level-pill,
+[data-theme="dark"] .level-select-pill,
+[data-theme="dark"] .fw-swap-btn {
+  background: var(--surface-card);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .focus-chip-btn.active,
+[data-theme="dark"] .exp-filter-pill.active,
+[data-theme="dark"] .exp-level-pill.active {
+  background: var(--brand-blue-light);
+  color: var(--brand-blue);
+  border-color: var(--brand-blue);
+}
+
+/* Dark mode: thumbnail styling and tags */
+[data-theme="dark"] .fw-thumb-box .fw-thumb-img,
+[data-theme="dark"] .fw-thumb-img,
+[data-theme="dark"] .today-ex-thumb,
+[data-theme="dark"] .swap-option-thumb {
+  background: var(--surface-subtle);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .fw-num-badge {
+  border-color: var(--surface-card);
+}
+
+[data-theme="dark"] .fw-title {
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .fw-details-row,
+[data-theme="dark"] .fw-detail-target,
+[data-theme="dark"] .fw-detail-equip {
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .routine-card-title {
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .routine-shuffle-btn {
+  background: var(--surface-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .set-row {
+  background: var(--surface-subtle);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .set-input {
+  background: var(--surface-input);
+  color: var(--text-main);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .set-num-label,
+[data-theme="dark"] .set-unit,
+[data-theme="dark"] .set-times {
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .hw-search-box {
+  background: var(--surface-card);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .hw-search-input {
+  background: transparent;
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .hw-search-input::placeholder {
+  color: var(--text-light);
+}
+
+[data-theme="dark"] .date-col .date-num {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .date-col.active .date-num {
+  background: var(--brand-blue);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .hw-bottom-nav .hw-nav-btn {
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .hw-bottom-nav .hw-nav-btn.active {
+  color: var(--brand-blue);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -672,7 +815,7 @@ body {
 }
 
 .focus-chip-btn {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   font-family: inherit;
@@ -773,7 +916,7 @@ body {
 
 /* Sleek, Roomy Routine Card */
 .routine-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
   padding: 14px 16px;
@@ -892,7 +1035,7 @@ body {
 }
 
 .level-select-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border: 2px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 14px 16px;
@@ -963,7 +1106,7 @@ body {
 }
 
 .focus-workout-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border-radius: 16px;
   padding: 12px 14px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
@@ -1238,7 +1381,7 @@ body {
 }
 
 .swap-option-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
   padding: 10px 12px;
@@ -1710,7 +1853,7 @@ body {
 /* DISCOVER & EXERCISE LIBRARY FILTERS (CLEAN & ATTRACTIVE) */
 /* ======================================================== */
 .explorer-controls-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border-radius: 20px;
   padding: 14px 14px 12px 14px;
   margin-bottom: 12px;
@@ -1873,7 +2016,7 @@ body {
 }
 
 .timeline-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border-radius: 16px;
   padding: 14px 16px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
@@ -3096,7 +3239,7 @@ body {
 /* PLAN 3B: PROGRESS TAB (CHARTS, RECORDS, BODY WEIGHT)     */
 /* ======================================================== */
 .progress-summary-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border-radius: 18px;
   padding: 16px;
   box-shadow: var(--shadow-card);
@@ -3140,7 +3283,7 @@ body {
 }
 
 .progress-section-card {
-  background: #FFFFFF;
+  background: var(--surface-card);
   border-radius: 18px;
   padding: 16px;
   box-shadow: var(--shadow-card);
@@ -3598,7 +3741,7 @@ body {
 }
 
 .hw-install-hint-card {
-  background: #FFFFFF;
+  background: var(--surface-subtle);
   border-radius: 18px;
   padding: 18px;
   box-shadow: var(--shadow-card);
