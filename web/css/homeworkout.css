@@ -38,6 +38,73 @@
   --shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.08);
 }
 
+/* -- PHASE 5: DARK MODE ----------------------------------------------------- */
+[data-theme="dark"] {
+  --canvas-bg: #0F1117;
+  --surface-card: #1C1E26;
+  --surface-subtle: #252830;
+  --surface-input: #2A2D38;
+
+  --brand-blue: #3B82F6;
+  --brand-blue-hover: #2563EB;
+  --brand-blue-light: #1E293B;
+  --brand-blue-ring: #1D4ED8;
+
+  --accent-flame: #FF4D6D;
+  --pro-gold-bg: #2D2210;
+  --pro-gold-text: #FCD34D;
+  --peach-pill-bg: #2D1A10;
+  --peach-pill-text: #FB923C;
+
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-light: #64748B;
+
+  --border-subtle: #2E3347;
+  --border-divider: #252830;
+
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* Dark mode: outer body background */
+[data-theme="dark"] body {
+  background-color: #07090F;
+}
+
+/* Dark mode: phone viewport */
+[data-theme="dark"] .hw-phone-viewport {
+  background-color: var(--canvas-bg);
+}
+
+/* Dark mode: inputs */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--surface-input);
+  color: var(--text-main);
+  border-color: var(--border-subtle);
+}
+
+/* Dark mode: bottom nav */
+[data-theme="dark"] .hw-bottom-nav {
+  background: var(--surface-card);
+  border-top-color: var(--border-subtle);
+}
+
+/* Dark mode: modals and overlays */
+[data-theme="dark"] .bottom-sheet-box,
+[data-theme="dark"] .ob-screen,
+[data-theme="dark"] .runner-modal {
+  background: var(--surface-card);
+}
+
+/* Dark mode: install hint card */
+[data-theme="dark"] .hw-install-hint-card {
+  background: var(--surface-subtle);
+  border-color: var(--border-subtle);
+}
+/* --------------------------------------------------------------------------- */
 * {
   box-sizing: border-box;
   margin: 0;
