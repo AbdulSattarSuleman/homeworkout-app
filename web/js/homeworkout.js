@@ -4665,6 +4665,18 @@ const HomeWorkoutApp = {
           </button>
         </div>
 
+        <!-- Reminders Row (Phase 4) -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--border-divider); padding-bottom: 14px;">
+          <div>
+            <h4 style="font-weight: 800; font-size: 0.95rem; color: var(--text-main); margin: 0 0 2px 0;">? Reminders</h4>
+            <span style="font-size: 0.8rem; color: var(--text-muted);" id="reminderStatusText">${this._getReminderStatusText()}</span>
+          </div>
+          <button class="level-select-pill" onclick="HomeWorkoutApp.openReminderModal()" style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
+            <span>Set up</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+
         <!-- Reset All Progress Row -->
         <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px;">
           <div>
@@ -4700,6 +4712,190 @@ const HomeWorkoutApp = {
     }
   },
 
+
+  // --- PHASE 4: REMINDERS --------------------------------------------------
+
+  /** Returns a human-readable summary of the current reminder schedule */
+  _getReminderStatusText() {
+    try {
+      const r = JSON.parse(localStorage.getItem('hw_reminders') || 'null');
+      if (!r || !r.enabled || !r.days || r.days.length === 0) return 'Off';
+      const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const days = r.days.map(d => dayNames[d]).join(', ');
+      const h = String(r.hour).padStart(2,'0');
+      const m = String(r.minute).padStart(2,'0');
+      return `On · ${days} at ${h}:${m}`;
+    } catch { return 'Off'; }
+  },
+
+  /** Save reminders to localStorage and tell the Service Worker */
+  _saveReminders(reminderObj) {
+    localStorage.setItem('hw_reminders', JSON.stringify(reminderObj));
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      const reminders = reminderObj.enabled ? [{
+        hour:    reminderObj.hour,
+        minute:  reminderObj.minute,
+        days:    reminderObj.days,
+        enabled: true,
+        label:   reminderObj.label || "Your workout is waiting. Let's go! ??"
+      }] : [];
+      navigator.serviceWorker.controller.postMessage({
+        type: 'SCHEDULE_REMINDER',
+        reminders
+      });
+    }
+  },
+
+  /** Open the reminder setup modal */
+  async openReminderModal() {
+    // Check / request notification permission
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      permission = await Notification.requestPermission();
+    }
+    if (permission === 'denied') {
+      alert('?? Notifications are blocked.\n\nTo enable reminders:\n• Chrome: tap the ?? lock icon in the address bar ? Notifications ? Allow\n• Safari: Settings ? Notifications ? Home Workout ? Allow');
+      return;
+    }
+
+    // Load saved prefs
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('hw_reminders') || '{}'); } catch {}
+    const isOn    = !!saved.enabled;
+    const hour    = saved.hour   ?? 18;
+    const minute  = saved.minute ?? 0;
+    const selDays = saved.days   ?? [1,3,5]; // Mon, Wed, Fri default
+
+    const dayLabels = ['S','M','T','W','T','F','S'];
+    const dayBtns = dayLabels.map((lbl, i) => {
+      const on = selDays.includes(i);
+      return `<button
+        type="button"
+        class="ob-chip${on ? ' selected' : ''}"
+        style="width:36px;height:36px;border-radius:50%;padding:0;font-weight:800;"
+        onclick="HomeWorkoutApp._toggleReminderDay(${i})"
+        id="remDay_${i}"
+        aria-pressed="${on}"
+      >${lbl}</button>`;
+    }).join('');
+
+    const hVal = String(hour).padStart(2,'0');
+    const mVal = String(minute).padStart(2,'0');
+
+    // Build modal
+    const existing = document.getElementById('reminderModal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'reminderModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0.45);';
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:24px 20px 36px;box-shadow:0 -4px 32px rgba(0,0,0,0.15);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+          <h3 style="font-weight:900;font-size:1.1rem;margin:0;">? Workout Reminders</h3>
+          <button onclick="document.getElementById('reminderModal').remove()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#888;">?</button>
+        </div>
+
+        <!-- Enable toggle -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+          <span style="font-weight:700;font-size:0.95rem;">Enable reminders</span>
+          <label style="position:relative;display:inline-block;width:48px;height:28px;">
+            <input type="checkbox" id="reminderToggle" ${isOn ? 'checked' : ''} onchange="HomeWorkoutApp._onReminderToggle()" style="opacity:0;width:0;height:0;">
+            <span style="position:absolute;cursor:pointer;inset:0;background:${isOn?'#0052FF':'#ccc'};border-radius:28px;transition:.2s;" id="reminderToggleTrack">
+              <span style="position:absolute;content:'';height:22px;width:22px;left:${isOn?'23':'3'}px;top:3px;background:#fff;border-radius:50%;transition:.2s;display:block;" id="reminderToggleThumb"></span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Time picker -->
+        <div style="margin-bottom:20px;">
+          <div style="font-weight:700;font-size:0.88rem;color:#888;margin-bottom:8px;">TIME</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="number" id="reminderHour" min="0" max="23" value="${hVal}"
+              style="width:64px;text-align:center;font-size:1.4rem;font-weight:800;border:2px solid #E5E7EB;border-radius:12px;padding:8px 4px;outline:none;"
+              oninput="this.value=Math.min(23,Math.max(0,parseInt(this.value)||0))">
+            <span style="font-size:1.6rem;font-weight:800;color:#0052FF;">:</span>
+            <input type="number" id="reminderMinute" min="0" max="59" value="${mVal}"
+              style="width:64px;text-align:center;font-size:1.4rem;font-weight:800;border:2px solid #E5E7EB;border-radius:12px;padding:8px 4px;outline:none;"
+              oninput="this.value=String(Math.min(59,Math.max(0,parseInt(this.value)||0))).padStart(2,'0')">
+          </div>
+        </div>
+
+        <!-- Day picker -->
+        <div style="margin-bottom:24px;">
+          <div style="font-weight:700;font-size:0.88rem;color:#888;margin-bottom:8px;">DAYS</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">${dayBtns}</div>
+        </div>
+
+        <!-- Save button -->
+        <button onclick="HomeWorkoutApp._saveReminderModal()" style="width:100%;background:#0052FF;color:#fff;border:none;border-radius:14px;padding:14px;font-size:1rem;font-weight:800;cursor:pointer;">
+          Save Reminder
+        </button>
+      </div>`;
+
+    document.body.appendChild(modal);
+    // Close on backdrop tap
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  },
+
+  /** Toggle a day button inside the reminder modal */
+  _toggleReminderDay(dayIndex) {
+    const btn = document.getElementById(`remDay_${dayIndex}`);
+    if (!btn) return;
+    btn.classList.toggle('selected');
+    btn.setAttribute('aria-pressed', btn.classList.contains('selected'));
+    // Update toggle track colour
+    const track = document.getElementById('reminderToggleTrack');
+    if (track) track.style.background = '#0052FF';
+    const toggle = document.getElementById('reminderToggle');
+    if (toggle) toggle.checked = true;
+  },
+
+  /** Update the visual toggle track when checkbox changes */
+  _onReminderToggle() {
+    const cb    = document.getElementById('reminderToggle');
+    const track = document.getElementById('reminderToggleTrack');
+    const thumb = document.getElementById('reminderToggleThumb');
+    if (!cb || !track || !thumb) return;
+    track.style.background = cb.checked ? '#0052FF' : '#ccc';
+    thumb.style.left = cb.checked ? '23px' : '3px';
+  },
+
+  /** Read modal values and save */
+  _saveReminderModal() {
+    const enabled = document.getElementById('reminderToggle')?.checked ?? false;
+    const hour    = parseInt(document.getElementById('reminderHour')?.value  ?? '18', 10);
+    const minute  = parseInt(document.getElementById('reminderMinute')?.value ?? '0',  10);
+
+    // Collect selected days
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      if (document.getElementById(`remDay_${i}`)?.classList.contains('selected')) days.push(i);
+    }
+
+    if (enabled && days.length === 0) {
+      alert('Please pick at least one day for your reminder.');
+      return;
+    }
+
+    const obj = { enabled, hour, minute, days };
+    this._saveReminders(obj);
+    document.getElementById('reminderModal')?.remove();
+
+    // Refresh status text in settings
+    const statusEl = document.getElementById('reminderStatusText');
+    if (statusEl) statusEl.textContent = this._getReminderStatusText();
+
+    if (enabled) {
+      const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const dayStr = days.map(d => dayNames[d]).join(', ');
+      const h = String(hour).padStart(2,'0');
+      const m = String(minute).padStart(2,'0');
+      alert(`? Reminder set!\n\nYou'll be reminded on ${dayStr} at ${h}:${m}.\n\nMake sure the app is installed on your home screen for best results.`);
+    } else {
+      alert('?? Reminders turned off.');
+    }
+  },
   async resetData() {
     if (confirm('Are you sure you want to reset all your workout progress, streak, and history back to 0/5?')) {
       await HomeWorkoutStore.resetAllProgress();
@@ -4719,4 +4915,19 @@ const HomeWorkoutApp = {
 // Initialize when ready
 document.addEventListener('DOMContentLoaded', () => {
   HomeWorkoutApp.init();
+
+  // Phase 4: re-send saved reminders to SW on every page load
+  try {
+    const saved = JSON.parse(localStorage.getItem('hw_reminders') || 'null');
+    if (saved && saved.enabled) HomeWorkoutApp._saveReminders(saved);
+  } catch {}  
+
+  // Phase 4: listen for SW message to open training tab
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'OPEN_TAB') {
+        HomeWorkoutApp.switchTab(event.data.tab || 'training');
+      }
+    });
+  }
 });
