@@ -43,8 +43,11 @@ const TrainingPlan = {
   },
 
   DAY_OPTIONS: [2, 3, 4, 5, 6],
-  MINUTE_OPTIONS: [30, 45, 60],
-  EXERCISES_PER_SESSION: { 30: 4, 45: 5, 60: 6 },
+  MINUTE_OPTIONS: [15, 30, 45, 60],
+  // Gym cardio finisher length for each workout length (home cardio is 3 rounds × 40 sec)
+  CARDIO_MINUTES: { 15: 5, 30: 10, 45: 10, 60: 15 },
+  MIN_STRENGTH_EXERCISES: 2,
+  MAX_SETS: 5,
 
   // Exercise choices for each part of a workout, by exercise id in data/exercises_database.json.
   // Lists are in order of preference; later entries are used for variety (every 4 weeks)
@@ -211,13 +214,14 @@ const TrainingPlan = {
     return null;
   },
 
-  prescribe(goalId, level, slotKey, position, location) {
+  prescribe(goalId, level, slotKey, position, location, minutes = 30) {
     const goal = this.GOALS[goalId] || this.GOALS.stay_fit;
     const slot = this.SLOTS[slotKey] || {};
 
     if (slot.cardio) {
+      const cardioMin = this.CARDIO_MINUTES[minutes] || 10;
       return location === 'gym'
-        ? { sets: 1, reps: '10 min', rest: 0 }
+        ? { sets: 1, reps: `${cardioMin} min`, rest: 0, cardioMinutes: cardioMin }
         : { sets: 3, reps: '40 sec', rest: 20 };
     }
 
@@ -240,6 +244,30 @@ const TrainingPlan = {
     return { sets, reps, rest };
   },
 
+  /** Rough time for one exercise: ~45s per set plus rest, plus 1 min to set up.
+   *  Cardio counts its real length (e.g. 10 min on the treadmill). */
+  exerciseSeconds(ex) {
+    if (ex.planSlot === 'cardio') {
+      if (ex.planCardioMinutes) return ex.planCardioMinutes * 60 + 60;
+      return ex.planSets * (40 + ex.planRest) + 60;
+    }
+    return ex.planSets * (45 + ex.planRest) + 60;
+  },
+
+  /** How many exercises a workout will have with these answers (for the setup screen) */
+  estimateExerciseCount(answers) {
+    if (!this.isReady() || !answers || !answers.goal || !answers.minutes) return null;
+    const session = this.buildSession({
+      goal: answers.goal,
+      level: answers.level || 'Intermediate',
+      location: answers.location === 'home' ? 'home' : 'gym',
+      daysPerWeek: answers.daysPerWeek || 3,
+      minutes: answers.minutes,
+      completedSessions: 0
+    });
+    return session && !session.loading ? session.exercises.length : null;
+  },
+
   // ---------------------------------------------------------------------------
   // Build one workout session
   // ---------------------------------------------------------------------------
@@ -257,25 +285,21 @@ const TrainingPlan = {
     // New exercise choices every 4 weeks for variety; same exercises within a block so you can add weight
     const blockOffset = Math.floor((pos.week - 1) / 4);
 
-    const count = this.EXERCISES_PER_SESSION[plan.minutes] || 5;
-    let slotSpecs = template.slots.slice(0, count);
-    if (goal.finisher) slotSpecs = slotSpecs.slice(0, count - 1).concat(['cardio']);
-
+    const minutes = Number(plan.minutes) || 30;
     const usedIds = new Set();
-    const exercises = [];
     let loading = false;
 
-    slotSpecs.forEach((spec, position) => {
+    const makeExercise = (spec, position) => {
       const [slotKey, variantStr] = spec.split(':');
       const variant = (Number(variantStr) || 0) + repeatOffset + blockOffset;
       const ex = this.pickExercise(slotKey, loc, plan.level, variant, usedIds);
       if (!ex) {
         loading = true;
-        return;
+        return null;
       }
       usedIds.add(String(ex.id));
-      const rx = this.prescribe(plan.goal, plan.level, slotKey, position, loc);
-      exercises.push({
+      const rx = this.prescribe(plan.goal, plan.level, slotKey, position, loc, minutes);
+      return {
         ...ex,
         name: this.cleanName(ex.name),
         planSlot: slotKey,
@@ -283,13 +307,72 @@ const TrainingPlan = {
         planSets: rx.sets,
         planReps: rx.reps,
         planRest: rx.rest,
+        planCardioMinutes: rx.cardioMinutes || null,
         reps: rx.reps
-      });
-    });
+      };
+    };
 
-    // Rough session length: ~45s per set plus rests, plus 1 min to set up each exercise
-    const seconds = exercises.reduce((sum, ex) => sum + ex.planSets * (45 + ex.planRest) + 60, 0);
-    const estMinutes = Math.max(10, Math.round(seconds / 60 / 5) * 5);
+    // Fill the workout to the time the user picked (15 / 30 / 45 / 60 min):
+    // add exercises in order while they fit, then add sets if there is still time left.
+    const target = minutes * 60;
+    const tolerance = 2 * 60;
+    const cardio = goal.finisher ? makeExercise('cardio', 99) : null;
+    const strength = [];
+    let total = cardio ? this.exerciseSeconds(cardio) : 0;
+
+    for (let i = 0; i < template.slots.length; i++) {
+      const ex = makeExercise(template.slots[i], strength.length);
+      if (!ex) continue;
+      let secs = this.exerciseSeconds(ex);
+      if (strength.length >= this.MIN_STRENGTH_EXERCISES && total + secs > target + tolerance) {
+        // Doesn't fit as planned: try it with fewer sets (at least 2) before stopping
+        while (ex.planSets > 2 && total + secs > target + tolerance) {
+          ex.planSets -= 1;
+          secs = this.exerciseSeconds(ex);
+        }
+        if (total + secs > target + tolerance) {
+          usedIds.delete(String(ex.id));
+          break;
+        }
+      }
+      strength.push(ex);
+      total += secs;
+    }
+
+    // Still well under the time? One more set per exercise, main lifts first.
+    let added = true;
+    while (total < target - tolerance && added) {
+      added = false;
+      for (const ex of strength) {
+        if (total >= target - tolerance) break;
+        const oneSet = 45 + ex.planRest;
+        if (ex.planSets < this.MAX_SETS && total + oneSet <= target + tolerance) {
+          ex.planSets += 1;
+          total += oneSet;
+          added = true;
+        }
+      }
+    }
+
+    // Too long (heavy plans have long rests)? Take sets away, biggest first, down to 2.
+    while (total > target + tolerance) {
+      const ex = strength.reduce((best, e) => (e.planSets > 2 && (!best || e.planSets > best.planSets) ? e : best), null);
+      if (!ex) break;
+      ex.planSets -= 1;
+      total -= 45 + ex.planRest;
+    }
+    // Still too long with 2 sets each: shorten the long rests (keeps short workouts short).
+    if (total > target + tolerance) {
+      for (const ex of strength) {
+        if (ex.planRest > 90) {
+          total -= ex.planSets * (ex.planRest - 90);
+          ex.planRest = 90;
+        }
+      }
+    }
+
+    const exercises = cardio ? strength.concat([cardio]) : strength;
+    const estMinutes = Math.max(5, Math.round(total / 60 / 5) * 5);
 
     return {
       ...pos,

@@ -7,10 +7,10 @@
   <!-- Remember the address before any script changes it: sign-in links (Google, email
        confirmation, password reset) come back with details after the # -->
   <script>window.__hwInitialHash = window.location.hash || '';</script>
-  <link rel="icon" type="image/png" href="assets/img/logo-icon.png">
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0052FF">
-  <link rel="apple-touch-icon" href="assets/img/logo-icon.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Home Workout">
   
@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   
   <!-- Pixel-Accurate Stylesheet -->
-  <link rel="stylesheet" href="css/homeworkout.css?v=3.24">
+  <link rel="stylesheet" href="css/homeworkout.css?v=3.28">
 </head>
 <body>
 
@@ -97,8 +97,16 @@
           </div>
         </div>
 
-        <!-- Body Focus & Muscle Section (Clean, Spacious Layout) -->
-        <div class="body-focus-section">
+        <!-- Shown instead of Body Focus when the user has a plan (one clear thing to do) -->
+        <button type="button" class="today-extra-link" id="todayExtraLink" hidden onclick="HomeWorkoutApp.openExerciseExplorer()">
+          <span>Want more? <strong>Browse exercises</strong></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <!-- Body Focus & Muscle Section (only when there is no plan; see renderTodayCard) -->
+        <div class="body-focus-section" id="todayBodyFocus">
           <div class="section-header-row">
             <h2 class="section-bold-title">Body Focus</h2>
             <button class="more-link-btn" onclick="HomeWorkoutApp.openExerciseExplorer()" style="font-size: 0.82rem; display: inline-flex; align-items: center; gap: 4px;">
@@ -767,9 +775,9 @@
   <!-- Application Logic Scripts -->
   <script src="js/exercises.js?v=3.15"></script>
   <script src="js/store.js?v=3.17"></script>
-  <script src="js/plan.js?v=3.15"></script>
+  <script src="js/plan.js?v=3.27"></script>
   <script src="js/visuals.js?v=3.15"></script>
   <script src="js/telemetry.js?v=3.15"></script>
-  <script src="js/homeworkout.js?v=3.24"></script>
+  <script src="js/homeworkout.js?v=3.28"></script>
 </body>
 </html>

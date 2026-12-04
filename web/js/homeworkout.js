@@ -592,7 +592,7 @@ const HomeWorkoutApp = {
         <div class="ob-chip-row">${P.DAY_OPTIONS.map(n => chip('daysPerWeek', n, n)).join('')}</div>
         <div class="ob-field-label">Time per workout</div>
         <div class="ob-chip-row">${P.MINUTE_OPTIONS.map(m => chip('minutes', m, `${m} min`)).join('')}</div>
-        <div class="ob-split-hint">📅 ${P.getSplitName(answers.goal, answers.daysPerWeek)} plan · ${P.EXERCISES_PER_SESSION[answers.minutes] || 5} exercises per workout</div>
+        <div class="ob-split-hint">📅 ${P.getSplitName(answers.goal, answers.daysPerWeek)} plan${(() => { const n = P.estimateExerciseCount(answers); return n ? ` · about ${n} exercises per workout` : ''; })()}</div>
         <button class="ob-primary-btn" onclick="HomeWorkoutApp.obFinish()">Create my plan</button>`;
     } else {
       const plan = HomeWorkoutStore.getPlan();
@@ -643,9 +643,16 @@ const HomeWorkoutApp = {
     if (!el || typeof TrainingPlan === 'undefined') return;
     const plan = HomeWorkoutStore.getPlan();
 
+    // With a plan, Today shows only the plan + weekly goal (no second set of workouts)
+    const bodyFocus = document.getElementById('todayBodyFocus');
+    const extraLink = document.getElementById('todayExtraLink');
+    if (bodyFocus) bodyFocus.hidden = Boolean(plan);
+    if (extraLink) extraLink.hidden = !plan;
+
     if (!plan) {
       el.innerHTML = `
         <div class="today-card today-empty">
+          <img class="today-empty-banner" src="assets/img/plan-banner.svg" alt="" loading="lazy">
           <div class="today-empty-row">
             <span class="today-empty-icon">🎯</span>
             <div>
@@ -1835,7 +1842,7 @@ const HomeWorkoutApp = {
   initExerciseLoggedSets(exercise, location = 'gym') {
     if (!exercise || Array.isArray(exercise.loggedSets)) return;
     if (exercise.planSlot === 'cardio') {
-      exercise.loggedSets = [location === 'gym' ? { minutes: 10, done: false } : { rounds: 3, seconds: 40, done: false }];
+      exercise.loggedSets = [location === 'gym' ? { minutes: exercise.planCardioMinutes || 10, done: false } : { rounds: 3, seconds: 40, done: false }];
       return;
     }
     const isBodyweight = exercise.equipment_tier === 'bodyweight';
@@ -1906,7 +1913,7 @@ const HomeWorkoutApp = {
     if (subEl) {
       if (isPlan && exercise.planSlot === 'cardio') {
         const isGym = this.activeWorkout.location === 'gym';
-        subEl.textContent = isGym ? '10 min cardio finisher' : '3 rounds × 40 sec, 20 sec rest';
+        subEl.textContent = isGym ? `${exercise.planCardioMinutes || 10} min cardio finisher` : '3 rounds × 40 sec, 20 sec rest';
       } else {
         subEl.textContent = isPlan
           ? `${exercise.planSets} sets × ${exercise.planReps}${exercise.planRest ? ` • rest ${exercise.planRest}s between sets` : ''}`
@@ -2030,7 +2037,7 @@ const HomeWorkoutApp = {
     if (exercise.planSlot === 'cardio') {
       const isGym = this.activeWorkout.location === 'gym';
       const entry = exercise.loggedSets[0] || { done: false };
-      const prescription = isGym ? '10 min' : '3 rounds × 40 sec, 20 sec rest';
+      const prescription = isGym ? `${exercise.planCardioMinutes || 10} min` : '3 rounds × 40 sec, 20 sec rest';
       setsArea.innerHTML = `
         <div class="cardio-finisher-card">
           <div class="cardio-prescription-text">${this.escapeHtml(prescription)}</div>
@@ -2658,6 +2665,7 @@ const HomeWorkoutApp = {
       planSets: current.planSets,
       planReps: current.planReps,
       planRest: current.planRest,
+      planCardioMinutes: current.planCardioMinutes || null,
       reps: current.planReps
     };
     delete replacement.loggedSets;
@@ -3836,6 +3844,37 @@ const HomeWorkoutApp = {
     this.renderReportScreen();
   },
 
+  /** Medals for total workouts done: bronze 5, silver 10, gold 25, blue 50 */
+  renderMedalsSection(workoutCount) {
+    const medals = [
+      { key: 'bronze', name: 'Bronze', need: 5 },
+      { key: 'silver', name: 'Silver', need: 10 },
+      { key: 'gold',   name: 'Gold',   need: 25 },
+      { key: 'blue',   name: 'Diamond', need: 50 }
+    ];
+    const next = medals.find(m => workoutCount < m.need);
+    const hint = next
+      ? `${next.need - workoutCount} more ${next.need - workoutCount === 1 ? 'workout' : 'workouts'} to ${next.name}`
+      : 'All medals won. Amazing!';
+    return `
+      <div class="progress-section-card medals-card">
+        <div class="medals-header">
+          <h3 class="progress-section-title">Medals</h3>
+          <span class="medals-hint">${hint}</span>
+        </div>
+        <div class="medals-row">
+          ${medals.map(m => {
+            const won = workoutCount >= m.need;
+            return `
+              <div class="medal-item ${won ? 'won' : 'locked'}" title="${m.name}: ${m.need} workouts">
+                <img src="assets/img/medal-${m.key}.svg" alt="${m.name} medal${won ? '' : ' (not won yet)'}" width="56" height="56">
+                <span class="medal-label"><strong>${m.need}</strong>workouts</span>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  },
+
   async renderReportScreen() {
     const user = HomeWorkoutStore.getUser();
     const container = document.getElementById('reportScreenContent');
@@ -3858,6 +3897,7 @@ const HomeWorkoutApp = {
 
     if (!hasAny) {
       container.innerHTML = `
+        ${this.renderMedalsSection(0)}
         ${isWeightGoal ? bodyWeightHtml : ''}
         <div class="progress-section-card" style="text-align: center; padding: 32px 18px;">
           <p style="font-weight: 800; font-size: 0.95rem; color: var(--text-main); margin-bottom: 6px;">
@@ -3925,7 +3965,8 @@ const HomeWorkoutApp = {
                         <div class="timeline-ex-item">
                           <span class="timeline-ex-item-dot"></span>
                           <span>${self.escapeHtml(ex.name)}${setsSummary ? `: <span class="timeline-ex-sets">${self.escapeHtml(setsSummary)}</span>` : ''}</span>
-                          ${(!setsSummary && ex.target) ? `<span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(🎯 ${self.escapeHtml(ex.target)})</span>` : ''}
+                          ${(!setsSummary && Array.isArray(ex.loggedSets)) ? `<span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(no sets ticked)</span>`
+                            : (!setsSummary && ex.target) ? `<span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(🎯 ${self.escapeHtml(ex.target)})</span>` : ''}
                         </div>
                       `;
                     }).join('')}
@@ -4005,6 +4046,7 @@ const HomeWorkoutApp = {
         </div>
       </div>
 
+      ${this.renderMedalsSection(allLogs.length)}
       ${isWeightGoal ? bodyWeightHtml : ''}
       ${this.renderExerciseProgressSection(loggedExercises)}
       ${this.renderPersonalRecordsSection(records)}
@@ -4012,7 +4054,7 @@ const HomeWorkoutApp = {
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; margin-top: 6px;">
         <h3 class="section-bold-title" style="font-size: 1.05rem; margin: 0;">Workout History</h3>
-        <button onclick="HomeWorkoutApp.toggleHistorySelectMode()" style="background: ${isSelectionMode ? 'var(--brand-blue)' : '#EFF6FF'}; color: ${isSelectionMode ? '#FFF' : 'var(--brand-blue)'}; border: 1px solid rgba(0, 82, 255, 0.25); font-size: 0.72rem; font-weight: 800; padding: 5px 12px; border-radius: 9999px; cursor: pointer;">
+        <button class="history-select-btn ${isSelectionMode ? 'active' : ''}" onclick="HomeWorkoutApp.toggleHistorySelectMode()" style="background: ${isSelectionMode ? 'var(--brand-blue)' : '#EFF6FF'}; color: ${isSelectionMode ? '#FFF' : 'var(--brand-blue)'}; border: 1px solid rgba(0, 82, 255, 0.25); font-size: 0.72rem; font-weight: 800; padding: 5px 12px; border-radius: 9999px; cursor: pointer;">
           ${isSelectionMode ? '✕ Cancel' : '☑ Manage / Select'}
         </button>
       </div>
@@ -4670,7 +4712,7 @@ const HomeWorkoutApp = {
         <!-- Reminders Row (Phase 4) -->
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--border-divider); padding-bottom: 14px;">
           <div>
-            <h4 style="font-weight: 800; font-size: 0.95rem; color: var(--text-main); margin: 0 0 2px 0;">? Reminders</h4>
+            <h4 style="font-weight: 800; font-size: 0.95rem; color: var(--text-main); margin: 0 0 2px 0;">⏰ Reminders</h4>
             <span style="font-size: 0.8rem; color: var(--text-muted);" id="reminderStatusText">${this._getReminderStatusText()}</span>
           </div>
           <button class="level-select-pill" onclick="HomeWorkoutApp.openReminderModal()" style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
@@ -4750,6 +4792,12 @@ const HomeWorkoutApp = {
   toggleDarkMode(enabled) {
     localStorage.setItem('hw_dark_mode', enabled ? 'true' : 'false');
     this._applyTheme();
+    // Move the switch so it matches the new setting
+    const toggle = document.getElementById('darkModeToggle');
+    const track = toggle && toggle.nextElementSibling;
+    const knob = track && track.firstElementChild;
+    if (track) track.style.background = enabled ? '#0052FF' : '#ccc';
+    if (knob) knob.style.left = enabled ? '23px' : '3px';
   },
 
 
@@ -4765,7 +4813,7 @@ const HomeWorkoutApp = {
       const days = r.days.map(d => dayNames[d]).join(', ');
       const h = String(r.hour).padStart(2,'0');
       const m = String(r.minute).padStart(2,'0');
-      return `On � ${days} at ${h}:${m}`;
+      return `On · ${days} at ${h}:${m}`;
     } catch { return 'Off'; }
   },
 
@@ -4778,7 +4826,7 @@ const HomeWorkoutApp = {
         minute:  reminderObj.minute,
         days:    reminderObj.days,
         enabled: true,
-        label:   reminderObj.label || "Your workout is waiting. Let's go! ??"
+        label:   reminderObj.label || "Your workout is waiting. Let's go! 💪"
       }] : [];
       navigator.serviceWorker.controller.postMessage({
         type: 'SCHEDULE_REMINDER',
@@ -4790,14 +4838,16 @@ const HomeWorkoutApp = {
   /** Open the reminder setup modal */
   async openReminderModal() {
     // Check / request notification permission
-    let permission = Notification.permission;
+    // (iPhone Safari has no Notification at all unless the app is installed.)
+    let permission = ('Notification' in window) ? Notification.permission : 'unsupported';
     if (permission === 'default') {
-      permission = await Notification.requestPermission();
+      try { permission = await Notification.requestPermission(); } catch { permission = 'denied'; }
     }
-    if (permission === 'denied') {
-      alert('?? Notifications are blocked.\n\nTo enable reminders:\n� Chrome: tap the ?? lock icon in the address bar ? Notifications ? Allow\n� Safari: Settings ? Notifications ? Home Workout ? Allow');
-      return;
-    }
+    const notifyNote = permission === 'granted'
+      ? 'App alerts can be missed when the app is closed for a long time. For a sure reminder, also add it to your phone calendar.'
+      : (permission === 'denied'
+          ? 'App alerts are blocked for this site, so use your phone calendar instead (or allow notifications in your browser settings).'
+          : 'This browser can\'t show app alerts, so use your phone calendar instead.');
 
     // Load saved prefs
     let saved = {};
@@ -4833,8 +4883,8 @@ const HomeWorkoutApp = {
     modal.innerHTML = `
       <div style="background:var(--surface-card);color:var(--text-main);border:1px solid var(--border-subtle);border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:24px 20px 36px;box-shadow:0 -4px 32px rgba(0,0,0,0.15);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-          <h3 style="font-weight:900;font-size:1.1rem;margin:0;">? Workout Reminders</h3>
-          <button onclick="document.getElementById('reminderModal').remove()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#888;">?</button>
+          <h3 style="font-weight:900;font-size:1.1rem;margin:0;">⏰ Workout Reminders</h3>
+          <button onclick="document.getElementById('reminderModal').remove()" aria-label="Close" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#888;">✕</button>
         </div>
 
         <!-- Enable toggle -->
@@ -4857,7 +4907,7 @@ const HomeWorkoutApp = {
               oninput="this.value=Math.min(23,Math.max(0,parseInt(this.value)||0))">
             <span style="font-size:1.6rem;font-weight:800;color:#0052FF;">:</span>
             <input type="number" id="reminderMinute" min="0" max="59" value="${mVal}"
-              style="width:64px;text-align:center;font-size:1.4rem;font-weight:800;border:2px solid #E5E7EB;border-radius:12px;padding:8px 4px;outline:none;"
+              style="width:64px;text-align:center;font-size:1.4rem;font-weight:800;border:2px solid var(--border-subtle);background:var(--surface-input);color:var(--text-main);border-radius:12px;padding:8px 4px;outline:none;"
               oninput="this.value=String(Math.min(59,Math.max(0,parseInt(this.value)||0))).padStart(2,'0')">
           </div>
         </div>
@@ -4872,6 +4922,12 @@ const HomeWorkoutApp = {
         <button onclick="HomeWorkoutApp._saveReminderModal()" style="width:100%;background:#0052FF;color:#fff;border:none;border-radius:14px;padding:14px;font-size:1rem;font-weight:800;cursor:pointer;">
           Save Reminder
         </button>
+
+        <!-- Calendar reminder: works even when the app is closed -->
+        <p style="font-size:0.8rem;color:var(--text-muted);margin:14px 0 8px;line-height:1.4;">${notifyNote}</p>
+        <button onclick="HomeWorkoutApp._addReminderToCalendar()" style="width:100%;background:transparent;color:var(--text-main);border:2px solid var(--border-subtle);border-radius:14px;padding:12px;font-size:0.95rem;font-weight:800;cursor:pointer;">
+          📅 Add to my phone calendar
+        </button>
       </div>`;
 
     document.body.appendChild(modal);
@@ -4885,11 +4941,70 @@ const HomeWorkoutApp = {
     if (!btn) return;
     btn.classList.toggle('selected');
     btn.setAttribute('aria-pressed', btn.classList.contains('selected'));
-    // Update toggle track colour
-    const track = document.getElementById('reminderToggleTrack');
-    if (track) track.style.background = '#0052FF';
+    // Picking a day turns reminders on
     const toggle = document.getElementById('reminderToggle');
     if (toggle) toggle.checked = true;
+    this._onReminderToggle();
+  },
+
+  /** Make a weekly calendar event (.ics) for the chosen days and time.
+   *  The phone calendar then reminds the user even when the app is closed. */
+  _addReminderToCalendar() {
+    const hour   = parseInt(document.getElementById('reminderHour')?.value ?? '18', 10) || 0;
+    const minute = parseInt(document.getElementById('reminderMinute')?.value ?? '0', 10) || 0;
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      if (document.getElementById(`remDay_${i}`)?.classList.contains('selected')) days.push(i);
+    }
+    if (days.length === 0) {
+      alert('Please pick at least one day for your reminder.');
+      return;
+    }
+
+    // First event: the next chosen day (today counts if the time is still ahead)
+    const start = new Date();
+    start.setSeconds(0, 0);
+    start.setHours(hour, minute);
+    for (let i = 0; i < 8; i++) {
+      if (days.includes(start.getDay()) && start > new Date()) break;
+      start.setDate(start.getDate() + 1);
+    }
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    const end = new Date(start.getTime() + 45 * 60 * 1000);
+    const now = new Date();
+    const utcStamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+    const icsDays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const appUrl = window.location.origin + window.location.pathname;
+
+    // Times have no time zone on purpose: the phone uses its own local time.
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Home Workout//Reminder//EN',
+      'BEGIN:VEVENT',
+      `UID:hw-reminder-${Date.now()}@homeworkout`,
+      `DTSTAMP:${utcStamp}`,
+      `DTSTART:${stamp(start)}`,
+      `DTEND:${stamp(end)}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${days.map(d => icsDays[d]).join(',')}`,
+      'SUMMARY:Workout time 💪',
+      `DESCRIPTION:Open Home Workout and start today's workout: ${appUrl}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Workout time',
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    const link = document.createElement('a');
+    link.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+    link.download = 'workout-reminder.ics';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   },
 
   /** Update the visual toggle track when checkbox changes */
@@ -4932,9 +5047,9 @@ const HomeWorkoutApp = {
       const dayStr = days.map(d => dayNames[d]).join(', ');
       const h = String(hour).padStart(2,'0');
       const m = String(minute).padStart(2,'0');
-      alert(`? Reminder set!\n\nYou'll be reminded on ${dayStr} at ${h}:${m}.\n\nMake sure the app is installed on your home screen for best results.`);
+      alert(`✅ Reminder set!\n\nYou'll be reminded on ${dayStr} at ${h}:${m}.\n\nApp alerts can be missed if the app is closed for a long time. For a sure reminder, tap "Add to my phone calendar" too.`);
     } else {
-      alert('?? Reminders turned off.');
+      alert('🔕 Reminders turned off.');
     }
   },
   async resetData() {

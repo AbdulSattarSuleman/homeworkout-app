@@ -67,6 +67,53 @@
   --shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.5);
 }
 
+/* Dark mode: round back button (was a light circle with an invisible arrow) */
+[data-theme="dark"] .back-arrow-btn {
+  background: var(--surface-input);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+/* Streak number next to the flame (was black on dark) */
+.flame-icon-btn {
+  color: var(--text-main);
+}
+
+/* Dark mode: workout screen boxes and buttons that were white or dark-on-dark */
+[data-theme="dark"] .runner-instructions-box {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .runner-plan-tip {
+  background: var(--brand-blue-light);
+  color: #BFDBFE;
+}
+
+[data-theme="dark"] .set-done-btn:not(.done) {
+  background: var(--surface-input);
+}
+
+[data-theme="dark"] .cardio-done-btn:not(.done) {
+  background: var(--surface-input);
+  color: #93C5FD;
+}
+
+[data-theme="dark"] .runner-swap-btn {
+  background: var(--surface-input);
+  color: #93C5FD;
+}
+
+[data-theme="dark"] .timeline-accordion-btn {
+  background: var(--surface-input);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .history-select-btn:not(.active) {
+  background: var(--brand-blue-light) !important;
+  color: #93C5FD !important;
+}
+
 /* Dark mode: outer body background */
 [data-theme="dark"] body {
   background-color: #07090F;
@@ -2684,6 +2731,108 @@ body {
 .today-empty-text {
   font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+/* Today screen with a plan: Body Focus is hidden, a small link replaces it */
+#todayBodyFocus[hidden],
+#todayExtraLink[hidden] {
+  display: none !important;
+}
+
+.today-extra-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 36px);
+  margin: 4px 18px 24px;
+  padding: 12px 14px;
+  background: transparent;
+  border: 1.5px dashed var(--border-subtle);
+  border-radius: 14px;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.today-extra-link strong {
+  color: var(--brand-blue);
+  font-weight: 800;
+}
+
+.today-extra-link svg {
+  color: var(--brand-blue);
+}
+
+/* Banner picture across the top of the "Get your personal plan" card */
+.today-empty-banner {
+  display: block;
+  width: calc(100% + 36px);
+  height: 104px;
+  margin: -18px -18px 14px;
+  object-fit: cover;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+/* Progress screen: medals for total workouts done */
+.medals-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.medals-hint {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.medals-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.medal-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.medal-item img {
+  width: 56px;
+  height: 56px;
+}
+
+.medal-item.locked img {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.medal-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.medal-label strong {
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.medal-item.won .medal-label {
+  color: var(--text-main);
 }
 
 .runner-plan-tip {

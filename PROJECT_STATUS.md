@@ -1,6 +1,6 @@
 # Home Workout app: project status
 
-Last updated: 2026-11-29
+Last updated: 2026-12-04
 
 **For Claude, Antigravity or any AI helper:** read this file first. It says what is
 already done, how we work, and what comes next. Keep it up to date when a phase finishes.
@@ -73,9 +73,36 @@ before switching computers.
 
 ## Next phases
 
-1. **Phase 4: reminders.** "Time to train" notifications.
-2. **Phase 5: extras.** kg / lb setting, rest-week advice, simple food tips for
+Review fixes (2026-12-04, v3.26, done with Claude; Antigravity is not used for now):
+- The Phase 3 PNG pictures were cut wrong, so they were removed. Our own pictures are
+  now simple drawings (SVG): app icon = white dumbbell on blue (`web/assets/icons/`),
+  4 medals and a plan banner (`web/assets/img/`).
+- Progress screen shows **Medals** for total workouts: bronze 5, silver 10, gold 25,
+  diamond 50. Today screen shows the banner on the "Get your personal plan" card.
+- The old copied Cali Move pictures (`web/assets/images/`, about 105 MB) were removed.
+- Reminder text no longer shows broken "?" characters, the dark mode switch moves
+  correctly, the round back button is visible in dark mode, and reminders have "Add to my phone calendar" (app alerts can be missed
+  when the app is closed).
+
+Workout length fixes (2026-12-04, v3.27):
+- New **15 min** choice (15 / 30 / 45 / 60). Workouts are now filled to the chosen
+  time (`TrainingPlan.buildSession` in `web/js/plan.js` adds exercises, then sets, or
+  removes sets for heavy plans). The time shown counts the real cardio length
+  (5 / 10 / 10 / 15 min on the gym treadmill). Checked: 3,000 plan combinations all
+  within 4 minutes of the chosen time.
+- Dark mode: workout tip box, instructions box, set ✓ buttons, Done / Swap buttons,
+  history buttons and the streak number are now readable.
+- Workout history says "(no sets ticked)" for exercises that were skipped.
+
+Today screen (2026-12-04, v3.28): with a plan, Today shows only the plan workout + Weekly
+Goal + a small "Want something extra? Browse exercises" link. Body Focus (muscle chips and
+ready routines) shows only when there is no plan. Ideas for later: "Done for today" state on
+the plan card, weekly goal always equal to plan days, Body Focus on the Exercises tab.
+
+1. **Extras:** kg / lb setting, rest-week advice, simple food tips for
    lose-weight / gain-weight goals.
+2. **Sure reminders (later, bigger):** real push alerts from a server (Supabase), so
+   reminders arrive even when the app is closed.
 
 ## Parked (later)
 

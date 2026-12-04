@@ -2,7 +2,7 @@
 // IMPORTANT: when you change any ?v= number in web/index.html, change the SAME
 // number in PRECACHE_URLS below AND bump CACHE_NAME, or offline mode will miss files.
 // Whenever index.html or referenced assets change, bump the cache version here.
-const CACHE_NAME = 'hw-app-v3.24';
+const CACHE_NAME = 'hw-app-v3.28';
 const RUNTIME_CACHE = 'hw-runtime-v1';
 const RUNTIME_CACHE_LIMIT = 120; // pictures + animations kept for offline use
 
@@ -11,26 +11,23 @@ const PRECACHE_URLS = [
   './',
   'index.html',
   'manifest.json',
-  'css/homeworkout.css?v=3.24',
+  'css/homeworkout.css?v=3.28',
   'js/exercises.js?v=3.15',
   'js/store.js?v=3.17',
-  'js/plan.js?v=3.15',
+  'js/plan.js?v=3.27',
   'js/visuals.js?v=3.15',
   'js/telemetry.js?v=3.15',
-  'js/homeworkout.js?v=3.24',
+  'js/homeworkout.js?v=3.28',
   'data/exercises_database.json',
-  'assets/img/logo-icon.png',
-  'assets/img/logo-icon-192.png',
-  'assets/img/badge-bronze.png',
-  'assets/img/badge-silver.png',
-  'assets/img/badge-gold.png',
-  'assets/img/badge-blue.png',
-  'assets/img/hero-banner.png',
-  'assets/img/workout-1.png',
-  'assets/img/workout-2.png',
-  'assets/img/workout-3.png',
-  'assets/img/workout-4.png',
-  'assets/img/workout-5.png',
+  'assets/icons/icon-180.png',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/icon-maskable-512.png',
+  'assets/img/plan-banner.svg',
+  'assets/img/medal-bronze.svg',
+  'assets/img/medal-silver.svg',
+  'assets/img/medal-gold.svg',
+  'assets/img/medal-blue.svg',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1'
 ];
 
@@ -193,8 +190,8 @@ async function checkAndFireReminders() {
       // Fire the notification
       await self.registration.showNotification('🏋️ Time to train!', {
         body: r.label || "Your workout is waiting. Let's go! 💪",
-        icon: 'assets/img/logo-icon-192.png',
-        badge: 'assets/img/logo-icon-192.png',
+        icon: 'assets/icons/icon-192.png',
+        badge: 'assets/icons/icon-192.png',
         tag: 'hw-reminder',
         renotify: true,
         vibrate: [200, 100, 200],
