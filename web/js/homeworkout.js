@@ -648,6 +648,7 @@ const HomeWorkoutApp = {
     const extraLink = document.getElementById('todayExtraLink');
     if (bodyFocus) bodyFocus.hidden = Boolean(plan);
     if (extraLink) extraLink.hidden = !plan;
+    this.renderTodayFoodTip(plan);
 
     if (!plan) {
       el.innerHTML = `
@@ -694,6 +695,16 @@ const HomeWorkoutApp = {
     el.innerHTML = `
       <div class="today-card">
         ${doneToday ? `<div class="today-done-banner">✓ Today's workout is done. Great work!</div>` : ''}
+        ${(!doneToday && session.comeback) ? `
+          <div class="today-comeback-banner">
+            <strong>👋 Welcome back!</strong> It's been ${session.daysAway} days. Today is a little easier:
+            1 set less and about 80% of your last weights. Next workout is back to normal.
+          </div>` : ''}
+        ${TrainingPlan.isCheckinDue(plan) ? `
+          <button type="button" class="today-checkin-banner" onclick="HomeWorkoutApp.openCheckin()">
+            <span>📊 <strong>Your month ${TrainingPlan.checkinNumber(plan)} check-in is ready</strong><br>See how you did and what to change.</span>
+            <span class="today-checkin-arrow">›</span>
+          </button>` : ''}
         <div class="today-top-row">
           <span class="today-kicker">${doneToday ? 'Next up' : 'Today'} · Week ${session.week} · Day ${session.dayNumber} of ${session.totalDays}</span>
           <button class="today-edit-btn" onclick="HomeWorkoutApp.openOnboarding({ editing: true })">Edit plan</button>
@@ -719,6 +730,146 @@ const HomeWorkoutApp = {
     this.renderTodayCard();
   },
 
+  // ─── FOOD TIPS (part of the "trainer in your pocket") ────────────────────────
+  renderTodayFoodTip(plan) {
+    const box = document.getElementById('todayFoodTip');
+    if (!box) return;
+    if (!plan || typeof TrainingPlan === 'undefined' || !TrainingPlan.FOOD) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const goal = TrainingPlan.GOALS[plan.goal] || TrainingPlan.GOALS.stay_fit;
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="food-tip-card">
+        <div class="food-tip-head">
+          <span class="food-tip-kicker">🍽️ Food tip · ${this.escapeHtml(goal.label)}</span>
+        </div>
+        <p class="food-tip-text">${this.escapeHtml(TrainingPlan.getFoodTipOfDay(plan.goal))}</p>
+        <button type="button" class="food-tip-link" onclick="HomeWorkoutApp.openFoodGuide()">See my food guide ›</button>
+      </div>`;
+  },
+
+  openFoodGuide() {
+    const plan = HomeWorkoutStore.getPlan();
+    const goalId = plan ? plan.goal : 'stay_fit';
+    const goal = TrainingPlan.GOALS[goalId] || TrainingPlan.GOALS.stay_fit;
+    const guide = TrainingPlan.getFoodGuide(goalId);
+    const weights = HomeWorkoutStore.getBodyWeights();
+    const latest = weights.length ? Number(weights[weights.length - 1].kg) : null;
+    const protein = TrainingPlan.getProteinTarget(goalId, latest);
+    const proteinHtml = protein
+      ? `<strong>About ${protein} g of protein a day</strong> (for ${latest} kg), spread over your meals.`
+      : `About ${guide.proteinPerKg} g of protein per kg of body weight a day. <button type="button" class="food-inline-link" onclick="HomeWorkoutApp.closeFoodGuide(); HomeWorkoutApp.switchTab('report'); setTimeout(() => HomeWorkoutApp.openBodyWeightModal && HomeWorkoutApp.openBodyWeightModal(), 300);">Log your weight</button> to see your own number.`;
+
+    document.getElementById('foodGuideSheet')?.remove();
+    const sheet = document.createElement('div');
+    sheet.id = 'foodGuideSheet';
+    sheet.className = 'warmup-overlay';
+    sheet.innerHTML = `
+      <div class="warmup-box" role="dialog" aria-modal="true" aria-labelledby="foodGuideTitle">
+        <div class="warmup-kicker">${goal.icon} ${this.escapeHtml(goal.label)}</div>
+        <h3 class="warmup-title" id="foodGuideTitle">🍽️ My food guide</h3>
+
+        <div class="food-section">
+          <div class="trainer-tips-title">🥗 Your plate</div>
+          <p>${this.escapeHtml(guide.plate)}</p>
+        </div>
+        <div class="food-section">
+          <div class="trainer-tips-title">🥚 Protein</div>
+          <p>${proteinHtml}</p>
+          <p class="food-small">${this.escapeHtml(TrainingPlan.PROTEIN_EXAMPLES)}</p>
+        </div>
+        <div class="food-section">
+          <div class="trainer-tips-title">💧 Water</div>
+          <p>About 2–3 litres a day, more on training days.</p>
+        </div>
+        <div class="food-section">
+          <div class="trainer-tips-title">🏋️ After your workout</div>
+          <p>${this.escapeHtml(guide.afterWorkout)}</p>
+        </div>
+        <div class="food-section">
+          <div class="trainer-tips-title">✅ Tips</div>
+          ${guide.tips.map(t => `<div class="trainer-tip"><span>✓</span><span>${this.escapeHtml(t)}</span></div>`).join('')}
+        </div>
+        <p class="food-small">These are general tips, not medical advice. If you have a health condition, ask a doctor or dietitian.</p>
+        <button type="button" class="warmup-start-btn" onclick="HomeWorkoutApp.closeFoodGuide()">Got it</button>
+      </div>`;
+    sheet.addEventListener('click', e => { if (e.target === sheet) sheet.remove(); });
+    document.body.appendChild(sheet);
+  },
+
+  closeFoodGuide() {
+    document.getElementById('foodGuideSheet')?.remove();
+  },
+
+  // ─── MONTHLY CHECK-IN (trainer review every 4 weeks) ─────────────────────────
+  openCheckin(n = null) {
+    const plan = HomeWorkoutStore.getPlan();
+    if (!plan || typeof TrainingPlan === 'undefined') return;
+    const number = n || TrainingPlan.checkinNumber(plan);
+    if (!number) return;
+    const c = TrainingPlan.buildCheckin(plan, number, HomeWorkoutStore.getWorkoutLogs(), HomeWorkoutStore.getBodyWeights());
+    const fmt = d => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const esc = t => this.escapeHtml(String(t));
+
+    const gainsHtml = c.gains.length
+      ? c.gains.map(g => `<div class="checkin-gain"><span>${esc(g.name)}</span><strong>${esc(g.text)}</strong></div>`).join('')
+      : `<p class="food-small">No weight or rep increases this month yet.</p>`;
+    const bodyHtml = c.body
+      ? `<p><strong>${c.body.from} → ${c.body.to} kg</strong> (${c.body.diff > 0 ? '+' : ''}${c.body.diff} kg)</p>`
+      : `<p class="food-small">Not enough weigh-ins yet.</p>`;
+
+    document.getElementById('checkinSheet')?.remove();
+    const sheet = document.createElement('div');
+    sheet.id = 'checkinSheet';
+    sheet.className = 'warmup-overlay';
+    sheet.innerHTML = `
+      <div class="warmup-box" role="dialog" aria-modal="true" aria-labelledby="checkinTitle">
+        <div class="warmup-kicker">${fmt(c.fromDate)} – ${fmt(c.toDate)}</div>
+        <h3 class="warmup-title" id="checkinTitle">📊 Month ${c.number} check-in</h3>
+
+        <div class="checkin-stats">
+          <div class="checkin-stat"><strong>${c.done}/${c.planned}</strong><span>workouts</span></div>
+          <div class="checkin-stat"><strong>${c.percent}%</strong><span>of plan</span></div>
+          <div class="checkin-stat"><strong>${c.minutes}</strong><span>minutes</span></div>
+        </div>
+        <div class="checkin-bar"><div style="width:${c.percent}%"></div></div>
+
+        <div class="food-section">
+          <div class="trainer-tips-title">💪 Stronger</div>
+          ${gainsHtml}
+        </div>
+        <div class="food-section">
+          <div class="trainer-tips-title">⚖️ Body weight</div>
+          ${bodyHtml}
+        </div>
+        <div class="food-section">
+          <div class="trainer-tips-title">📣 Trainer says</div>
+          ${c.advice.map(t => `<div class="trainer-tip"><span>✓</span><span>${esc(t)}</span></div>`).join('')}
+        </div>
+        <button type="button" class="warmup-start-btn" onclick="HomeWorkoutApp.closeCheckin()">Let's go</button>
+        <button type="button" class="warmup-skip-btn" onclick="HomeWorkoutApp.closeCheckin(); HomeWorkoutApp.openOnboarding({ editing: true })">Edit plan</button>
+      </div>`;
+    sheet.addEventListener('click', e => { if (e.target === sheet) this.closeCheckin(); });
+    document.body.appendChild(sheet);
+
+    // Mark this check-in as seen, so the Today banner goes away
+    const user = HomeWorkoutStore.getUser();
+    if (user && user.plan && (Number(user.plan.checkinsSeen) || 0) < number) {
+      user.plan.checkinsSeen = number;
+      user.plan.updatedAt = new Date().toISOString();
+      HomeWorkoutStore.saveUser(user);
+      HomeWorkoutStore.syncPlanToCloud(user.plan);
+    }
+  },
+
+  closeCheckin() {
+    document.getElementById('checkinSheet')?.remove();
+    this.renderTodayCard();
+  },
+
   startTodayWorkout() {
     const plan = HomeWorkoutStore.getPlan();
     if (!plan) return;
@@ -727,7 +878,96 @@ const HomeWorkoutApp = {
       alert('Your exercises are still loading. Please try again in a moment.');
       return;
     }
+    // Like a trainer: warm up first (5 min), then the workout starts
+    this.openWarmupSheet(session);
+  },
 
+  /** Warm-up screen shown before a plan workout. Tap moves to tick them; Start or Skip. */
+  openWarmupSheet(session) {
+    this._pendingSession = session;
+    const first = session.exercises[0];
+    const warmup = TrainingPlan.getWarmup(session.templateKey, session.location,
+      first && first.planSlot !== 'cardio' ? first : null);
+    this._warmupSteps = warmup.steps;
+
+    document.getElementById('warmupSheet')?.remove();
+    const sheet = document.createElement('div');
+    sheet.id = 'warmupSheet';
+    sheet.className = 'warmup-overlay';
+    sheet.innerHTML = `
+      <div class="warmup-box" role="dialog" aria-modal="true" aria-labelledby="warmupTitle">
+        <div class="warmup-kicker">Before you start · about ${warmup.minutes} min</div>
+        <h3 class="warmup-title" id="warmupTitle">🔥 Warm-up</h3>
+        <p class="warmup-why">A good warm-up protects your joints and helps you lift more. Tap a picture to see how. Tap each move when done.</p>
+        <div class="warmup-steps">
+          ${warmup.steps.map((step, i) => `
+            <div class="warmup-step-row">
+              <button type="button" class="warmup-pic" aria-label="Show how: ${this.escapeHtml(step.text)}" onclick="HomeWorkoutApp.openWarmupMove(${i})">
+                ${step.picture
+                  ? `<img src="${this.escapeHtml(step.picture)}" alt="" loading="lazy" onerror="this.remove()">`
+                  : ''}
+                <span class="warmup-pic-icon">▶</span>
+              </button>
+              <button type="button" class="warmup-step" data-index="${i}" aria-pressed="false" onclick="HomeWorkoutApp.toggleWarmupStep(this)">
+                <span class="warmup-check">${i + 1}</span>
+                <span class="warmup-step-text">${this.escapeHtml(step.text)}</span>
+              </button>
+            </div>`).join('')}
+        </div>
+        <button type="button" class="warmup-start-btn" onclick="HomeWorkoutApp.finishWarmup()">I'm warmed up · Start workout</button>
+        <button type="button" class="warmup-skip-btn" onclick="HomeWorkoutApp.finishWarmup()">Skip warm-up</button>
+      </div>`;
+    document.body.appendChild(sheet);
+  },
+
+  toggleWarmupStep(btn) {
+    const done = btn.classList.toggle('done');
+    btn.setAttribute('aria-pressed', String(done));
+    const check = btn.querySelector('.warmup-check');
+    if (check) check.textContent = done ? '✓' : String((Number(btn.dataset.index) || 0) + 1);
+  },
+
+  /** Big picture + how-to for one warm-up move. "Done" ticks the move. */
+  openWarmupMove(index) {
+    const step = (this._warmupSteps || [])[index];
+    if (!step) return;
+    document.getElementById('warmupMoveSheet')?.remove();
+    const sheet = document.createElement('div');
+    sheet.id = 'warmupMoveSheet';
+    sheet.className = 'warmup-overlay warmup-move-overlay';
+    sheet.innerHTML = `
+      <div class="warmup-box" role="dialog" aria-modal="true" aria-labelledby="warmupMoveTitle">
+        <div class="warmup-kicker">Warm-up · move ${index + 1}</div>
+        <h3 class="warmup-title" id="warmupMoveTitle">${this.escapeHtml(step.text)}</h3>
+        ${step.picture
+          ? `<div class="warmup-move-pic"><img src="${this.escapeHtml(step.picture)}" alt="${this.escapeHtml(step.text)}" onerror="this.parentElement.remove()"></div>`
+          : ''}
+        <div class="food-section">
+          <div class="trainer-tips-title">📣 How to do it</div>
+          ${(step.how || []).map(t => `<div class="trainer-tip"><span>✓</span><span>${this.escapeHtml(t)}</span></div>`).join('')}
+        </div>
+        <button type="button" class="warmup-start-btn" onclick="HomeWorkoutApp.closeWarmupMove(${index}, true)">Done ✓</button>
+        <button type="button" class="warmup-skip-btn" onclick="HomeWorkoutApp.closeWarmupMove(${index}, false)">Back</button>
+      </div>`;
+    sheet.addEventListener('click', e => { if (e.target === sheet) this.closeWarmupMove(index, false); });
+    document.body.appendChild(sheet);
+  },
+
+  closeWarmupMove(index, markDone) {
+    document.getElementById('warmupMoveSheet')?.remove();
+    if (!markDone) return;
+    const btn = document.querySelector(`#warmupSheet .warmup-step[data-index="${index}"]`);
+    if (btn && !btn.classList.contains('done')) this.toggleWarmupStep(btn);
+  },
+
+  finishWarmup() {
+    document.getElementById('warmupSheet')?.remove();
+    const session = this._pendingSession;
+    this._pendingSession = null;
+    if (session) this.beginPlanWorkout(session);
+  },
+
+  beginPlanWorkout(session) {
     this.activeWorkout = {
       id: `plan-w${session.week}-d${session.dayNumber}`,
       title: `Week ${session.week} · Day ${session.dayNumber}: ${session.name}`,
@@ -736,7 +976,9 @@ const HomeWorkoutApp = {
       dayNumber: session.dayNumber,
       currentDay: session.dayNumber,
       focus: session.focus,
-      tip: session.tip,
+      tip: session.comeback
+        ? `Welcome back! Easier day today: go light and focus on good form. ${session.tip}`
+        : session.tip,
       location: session.location,
       exercises: session.exercises.map(ex => {
         const copy = { ...ex };
@@ -1864,6 +2106,12 @@ const HomeWorkoutApp = {
         return { weight: null, reps, done: false };
       }
 
+      if (exercise.planComeback && lastSets && lastSets.length > 0) {
+        // First workout after a break: about 80% of last time's weight (rounded to 0.5 kg)
+        const prev = lastSets[idx] || lastSets[lastSets.length - 1];
+        const w = parseFloat(prev && prev.weight);
+        return { weight: isNaN(w) ? '' : Math.round(w * 0.8 * 2) / 2, reps: min, done: false };
+      }
       if (suggestion.hitTopAll && suggestion.suggestedWeight != null) {
         return { weight: suggestion.suggestedWeight, reps: min, done: false };
       }
@@ -1925,6 +2173,8 @@ const HomeWorkoutApp = {
     if (targetBadge) targetBadge.textContent = `🎯 ${exercise.target || exercise.muscle || 'Full Body'}`;
     if (equipBadge) equipBadge.textContent = `☑️ ${exercise.equipment || 'No Equipment'}`;
     if (swapBtn) swapBtn.style.display = isPlan ? 'inline-flex' : 'none';
+    const hurtBtn = document.getElementById('runnerHurtBtn');
+    if (hurtBtn) hurtBtn.style.display = isPlan && exercise.planSlot !== 'cardio' ? 'inline-flex' : 'none';
 
     // Looping Animated GIF
     if (gifImg && exercise.gifUrl) {
@@ -1961,8 +2211,11 @@ const HomeWorkoutApp = {
         }
       }
       if (hintEl) {
-        if (suggestion.hintText) {
-          hintEl.textContent = suggestion.hintText;
+        const hintText = (exercise.planComeback && lastSets && lastSets.length > 0)
+          ? '👋 Welcome back: about 80% of last time\'s weight today.'
+          : suggestion.hintText;
+        if (hintText) {
+          hintEl.textContent = hintText;
           hintEl.style.display = 'inline-block';
         } else {
           hintEl.style.display = 'none';
@@ -2005,7 +2258,20 @@ const HomeWorkoutApp = {
       const planTip = isPlan && this.activeWorkout.tip
         ? `<div class="runner-plan-tip">💡 ${this.escapeHtml(this.activeWorkout.tip)}<br>${tipTail}</div>`
         : '';
+      // Trainer tips for this movement (kept when the exercise is swapped: same planSlot)
+      const tips = isPlan && typeof TrainingPlan !== 'undefined'
+        ? TrainingPlan.getTrainerTips(exercise.planSlot, this.activeWorkout.location)
+        : [];
+      const trainerTips = tips.length ? `
+        <div class="trainer-tips">
+          <div class="trainer-tips-title">📣 Trainer tips</div>
+          ${tips.map(t => {
+            const avoid = /^Avoid:/i.test(t);
+            return `<div class="trainer-tip ${avoid ? 'avoid' : ''}"><span>${avoid ? '⚠️' : '✓'}</span><span>${this.escapeHtml(avoid ? t.replace(/^Avoid:\s*/i, 'Avoid: ') : t)}</span></div>`;
+          }).join('')}
+        </div>` : '';
       instructionsBox.innerHTML = `
+        ${trainerTips}
         ${planTip}
         <div style="font-weight: 800; font-size: 0.74rem; color: var(--text-main); margin-bottom: 6px; text-transform: uppercase;">
           Movement Instructions:
@@ -2736,6 +3002,80 @@ const HomeWorkoutApp = {
     }
   },
 
+  // ─── "SOMETHING HURTS?" (like asking a trainer) ─────────────────────────────
+  PAIN_AREAS: {
+    knee:     { label: 'Knee',           icon: '🦵', advice: 'Use less weight and go less deep. Keep your knees pointing the same way as your toes.' },
+    back:     { label: 'Lower back',     icon: '🔙', advice: 'Use less weight and keep your back flat. Skip heavy bending exercises today.' },
+    shoulder: { label: 'Shoulder',       icon: '💪', advice: 'Use less weight and a shorter movement (don\'t go as deep). Keep your elbows a little lower.' },
+    elbow:    { label: 'Elbow or wrist', icon: '✋', advice: 'Use less weight and keep your wrists straight. A machine or a different grip often feels better.' },
+    other:    { label: 'Somewhere else', icon: '❓', advice: 'Use less weight and move slowly. If it still hurts, skip this exercise today.' }
+  },
+
+  openPainSheet() {
+    const exercise = this.activeWorkout && this.activeWorkout.exercises[this.activeExerciseIndex];
+    if (!exercise) return;
+    document.getElementById('painSheet')?.remove();
+    const sheet = document.createElement('div');
+    sheet.id = 'painSheet';
+    sheet.className = 'warmup-overlay';
+    sheet.innerHTML = `
+      <div class="warmup-box" role="dialog" aria-modal="true" aria-labelledby="painTitle">
+        <div class="warmup-kicker">${this.escapeHtml(exercise.name)}</div>
+        <h3 class="warmup-title" id="painTitle">🩹 Where does it hurt?</h3>
+        <div class="pain-stop-note">⚠️ <strong>Sharp or sudden pain? Stop now.</strong> If it doesn't go away, see a doctor or physio.</div>
+        <div class="warmup-steps" id="painAreaList">
+          ${Object.entries(this.PAIN_AREAS).map(([key, a]) => `
+            <button type="button" class="warmup-step" onclick="HomeWorkoutApp.choosePainArea('${key}')">
+              <span class="warmup-check">${a.icon}</span>
+              <span class="warmup-step-text">${a.label}</span>
+            </button>`).join('')}
+        </div>
+        <div id="painAdvice"></div>
+        <button type="button" class="warmup-skip-btn" onclick="document.getElementById('painSheet').remove()">Close</button>
+      </div>`;
+    sheet.addEventListener('click', e => { if (e.target === sheet) sheet.remove(); });
+    document.body.appendChild(sheet);
+  },
+
+  choosePainArea(key) {
+    const area = this.PAIN_AREAS[key];
+    const exercise = this.activeWorkout && this.activeWorkout.exercises[this.activeExerciseIndex];
+    const box = document.getElementById('painAdvice');
+    if (!area || !exercise || !box) return;
+    exercise.painArea = key; // saved with the workout, shown in history
+    this.persistActiveWorkout();
+    document.getElementById('painAreaList')?.remove();
+    box.innerHTML = `
+      <div class="pain-advice-card">
+        <div class="trainer-tips-title">${area.icon} ${this.escapeHtml(area.label)}: trainer advice</div>
+        <p>${this.escapeHtml(area.advice)}</p>
+      </div>
+      <button type="button" class="warmup-start-btn" onclick="HomeWorkoutApp.painAction('lighter')">Continue with less weight</button>
+      <button type="button" class="pain-option-btn" onclick="HomeWorkoutApp.painAction('swap')">🔁 Try a different exercise</button>
+      <button type="button" class="pain-option-btn" onclick="HomeWorkoutApp.painAction('skip')">⏭ Skip this exercise today</button>`;
+  },
+
+  painAction(action) {
+    document.getElementById('painSheet')?.remove();
+    const exercise = this.activeWorkout && this.activeWorkout.exercises[this.activeExerciseIndex];
+    if (!exercise) return;
+    if (action === 'swap') {
+      this.openPlanSwapSheet();
+    } else if (action === 'skip') {
+      exercise.painSkipped = true;
+      this.persistActiveWorkout();
+      this.nextExercise();
+    } else if (action === 'lighter' && Array.isArray(exercise.loggedSets)) {
+      // About 20% less weight on the sets not done yet (rounded to 0.5 kg)
+      exercise.loggedSets.forEach(s => {
+        const w = parseFloat(s.weight);
+        if (!s.done && !isNaN(w) && w > 0) s.weight = Math.max(0, Math.round(w * 0.8 * 2) / 2);
+      });
+      this.persistActiveWorkout();
+      this.loadCurrentExercise();
+    }
+  },
+
   nextExercise() {
     // The rest timer keeps running across exercises (it is stopped when the workout ends)
     this.activeExerciseIndex++;
@@ -2980,6 +3320,11 @@ const HomeWorkoutApp = {
 
       ${prsHtml}
       ${nextHtml}
+      ${(() => {
+        const p = HomeWorkoutStore.getPlan();
+        if (!p || typeof TrainingPlan === 'undefined' || !TrainingPlan.FOOD) return '';
+        return `<div class="results-food-box">🍽️ <strong>Eat well now:</strong> ${this.escapeHtml(TrainingPlan.getFoodGuide(p.goal).afterWorkout)}</div>`;
+      })()}
 
       <button type="button" class="start-day-pill-btn" id="resultsDoneBtn" style="background: var(--brand-blue); color: #FFFFFF;" onclick="HomeWorkoutApp.closeWorkoutResults()">
         Done
@@ -3965,7 +4310,9 @@ const HomeWorkoutApp = {
                         <div class="timeline-ex-item">
                           <span class="timeline-ex-item-dot"></span>
                           <span>${self.escapeHtml(ex.name)}${setsSummary ? `: <span class="timeline-ex-sets">${self.escapeHtml(setsSummary)}</span>` : ''}</span>
-                          ${(!setsSummary && Array.isArray(ex.loggedSets)) ? `<span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(no sets ticked)</span>`
+                          ${ex.painArea ? `<span class="history-pain-note">🩹 ${self.escapeHtml((self.PAIN_AREAS[ex.painArea] || self.PAIN_AREAS.other).label.toLowerCase())} pain${ex.painSkipped ? ', skipped' : ''}</span>` : ''}
+                          ${(!setsSummary && ex.painSkipped) ? ''
+                            : (!setsSummary && Array.isArray(ex.loggedSets)) ? `<span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(no sets ticked)</span>`
                             : (!setsSummary && ex.target) ? `<span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(🎯 ${self.escapeHtml(ex.target)})</span>` : ''}
                         </div>
                       `;
@@ -4747,14 +5094,14 @@ const HomeWorkoutApp = {
         </div>
       </div>
 
-      <!-- Privacy & Anonymous Telemetry Notice -->
-      <div style="background: #F8FAFC; border: 1px solid var(--border-divider); border-radius: 16px; padding: 14px 16px; margin-bottom: 24px;">
+      <!-- Privacy notice -->
+      <div style="background: var(--surface-subtle); border: 1px solid var(--border-divider); border-radius: 16px; padding: 14px 16px; margin-bottom: 24px;">
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
           <span style="font-size: 0.95rem;">🔒</span>
-          <h5 style="font-weight: 800; font-size: 0.85rem; color: var(--text-main); margin: 0;">Privacy & Anonymous Telemetry</h5>
+          <h5 style="font-weight: 800; font-size: 0.85rem; color: var(--text-main); margin: 0;">Your privacy</h5>
         </div>
         <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0; line-height: 1.45;">
-          Anonymous performance, screen size, and workout telemetry are recorded to synchronize cross-device sessions and maintain streak accuracy. Personal passwords are never stored in plain text and athlete data is protected.
+          The app counts simple things, like your screen size and time in the app, to make it better. Your password is never saved as plain text, and your workouts are private.
         </p>
       </div>
     `;

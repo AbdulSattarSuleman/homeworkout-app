@@ -133,6 +133,339 @@ const TrainingPlan = {
   ISOLATION_REPS: { core: '10–15', calves: '12–15', cardio: null },
 
   // ---------------------------------------------------------------------------
+  // Trainer voice: warm-up before the workout and form tips for each exercise
+  // ---------------------------------------------------------------------------
+  TEMPLATE_AREA: {
+    full_a: 'full', full_b: 'full', full_c: 'full',
+    upper_a: 'upper', upper_b: 'upper', push: 'upper', pull: 'upper',
+    lower_a: 'lower', lower_b: 'lower', legs: 'lower'
+  },
+
+  // Warm-up moves. gifId = exercise in the library whose moving picture shows the move.
+  WARMUP_MOVES: {
+    treadmill: { gifId: '3666', text: '3 minutes easy walk on the treadmill (or bike)',
+      how: ['Easy speed: you can still talk.', 'Stand tall, do not hold on tight to the rails.'] },
+    high_knees: { gifId: '3636', text: '2 minutes easy high knees (march in place)',
+      how: ['Lift one knee, then the other, at an easy speed.', 'Hands on a wall or chair if you need balance.'] },
+    squat: { gifId: '1685', text: '10 squats, reach your arms up at the top',
+      how: ['Feet shoulder-width apart. Sit back like onto a chair.', 'Stand up and reach your arms high.', 'Keep your heels on the floor.'] },
+    squat_twist: { gifId: '1686', text: '10 squats with a twist (5 each side)',
+      how: ['Squat down, then stand up and reach up to one side.', 'Change side each time. Move slowly.'] },
+    arm_swings: { gifId: '1167', text: '10 arm swings: open wide, then hug',
+      how: ['Stand tall, arms at shoulder height.', 'Open your arms wide, then cross them in front like a hug.'] },
+    jumping_jacks: { gifId: '3223', text: '20 easy jumping jacks',
+      how: ['Jump feet apart and lift your arms, then back together.', 'No jumping? Step one foot out at a time.'] },
+    lunge: { gifId: '3470', text: '10 lunges (5 each leg)',
+      how: ['Take a long step forward and bend both knees.', 'Back knee goes near the floor, chest stays up.', 'Push back to standing.'] },
+    glute_bridge: { gifId: '3013', text: '10 glute bridges (lie down, lift hips, squeeze)',
+      how: ['Lie on your back, knees bent, feet flat.', 'Push through your heels and lift your hips.', 'Squeeze your bottom for 1 second, then lower.'] },
+    knee_circles: { gifId: '0257', text: '10 knee circles each way',
+      how: ['Feet together, hands on your knees.', 'Draw small circles with your knees, then the other way.'] },
+    pushup: { gifId: '3211', text: '5–10 push-ups (on your knees is fine)',
+      how: ['Hands a bit wider than your shoulders.', 'Body straight from head to knees (or feet).', 'Lower your chest, then push up.'] }
+  },
+
+  WARMUPS: {
+    full: ['squat', 'arm_swings', 'lunge', 'pushup'],
+    upper: ['arm_swings', 'jumping_jacks', 'squat_twist', 'pushup'],
+    lower: ['squat', 'lunge', 'glute_bridge', 'knee_circles']
+  },
+
+  // 2 "do this" tips and 1 "avoid" tip per movement. "<slot>_home" overrides at home.
+  SLOT_TIPS: {
+    squat: ['Feet shoulder-width apart, toes slightly out.', 'Push your hips back and down; knees follow your toes.', 'Avoid: heels lifting or knees falling inward.'],
+    leg_press: ['Feet flat on the platform, shoulder-width apart.', 'Lower until your knees are about 90°, then push through your heels.', 'Avoid: locking your knees hard at the top or lifting your lower back off the pad.'],
+    leg_press_home: ['Feet shoulder-width apart, toes slightly out.', 'Push your hips back and down; knees follow your toes.', 'Avoid: heels lifting or knees falling inward.'],
+    deadlift: ['Keep your back flat and your chest proud.', 'Push your hips back; keep the weight close to your legs.', 'Avoid: rounding your back. If it rounds, use less weight.'],
+    hinge: ['Keep your back flat and your chest proud.', 'Push your hips back until you feel a stretch behind your legs.', 'Avoid: rounding your back. If it rounds, use less weight.'],
+    lunge: ['Take a long step and keep your chest up.', 'Lower until your back knee is just above the floor.', 'Avoid: your front knee falling inward.'],
+    glutes: ['Push through your heels.', 'Squeeze your glutes hard at the top for 1 second.', 'Avoid: arching your lower back at the top.'],
+    leg_ext: ['Move slowly and control the weight.', 'Squeeze the front of your thighs for 1 second at the top.', 'Avoid: swinging or kicking the weight up.'],
+    leg_curl: ['Curl your heels toward your glutes and squeeze for 1 second.', 'Lower slowly (2–3 seconds).', 'Avoid: lifting your hips to move the weight.'],
+    calves: ['Rise all the way up onto your toes and pause for 1 second.', 'Lower until you feel a stretch in your calves.', 'Avoid: bouncing quickly.'],
+    chest_press: ['Squeeze your shoulder blades together and keep them down.', 'Lower with control to mid-chest, elbows about 45° from your body.', 'Avoid: bouncing or flaring your elbows out wide.'],
+    incline_press: ['Squeeze your shoulder blades together and keep them down.', 'Lower with control to your upper chest, elbows about 45° from your body.', 'Avoid: bouncing or arching your lower back.'],
+    chest_fly: ['Keep a small bend in your elbows the whole time.', 'Open wide until you feel a chest stretch, then hug back together.', 'Avoid: going too heavy. This is a "feel the muscle" exercise.'],
+    shoulder_press: ['Tighten your stomach and squeeze your glutes.', 'Press straight up until your arms are beside your ears.', 'Avoid: leaning far back.'],
+    lateral_raise: ['Lift your arms out to the sides, up to shoulder height.', 'Lead with your elbows and keep a small bend in them.', 'Avoid: swinging your body. Use a lighter weight.'],
+    rear_delt: ['Pull your arms out and back: think "elbows wide".', 'Pause and squeeze between your shoulder blades.', 'Avoid: shrugging your shoulders up.'],
+    vertical_pull: ['Pull your elbows down toward your back pockets.', 'Chest up, shoulders down away from your ears.', 'Avoid: swinging your body or pulling behind your neck.'],
+    row: ['Keep your back flat and your chest up.', 'Pull your elbows back close to your body and squeeze your shoulder blades.', 'Avoid: jerking the weight with your lower back.'],
+    biceps: ['Keep your elbows close to your sides.', 'Lift, squeeze, then lower slowly (2–3 seconds).', 'Avoid: swinging your body to lift the weight.'],
+    triceps: ['Keep your upper arms still; only your forearms move.', 'Straighten your arms fully and squeeze.', 'Avoid: your elbows flaring out.'],
+    core: ['Breathe out as you tighten your stomach.', 'Move slowly: quality over speed.', 'Avoid: pulling on your neck or arching your lower back.'],
+    cardio: ['Start easy for 1 minute, then speed up.', 'Good pace: you can talk, but not sing.', 'Avoid: stopping completely. Slow down instead.']
+  },
+
+  /**
+   * Warm-up for a day: steps = [{ text, how: [], picture }]. picture is the moving picture
+   * (GIF) of the move, or null while the exercise list is still loading.
+   * firstExercise = the day's first (non-cardio) exercise, or null.
+   */
+  getWarmup(templateKey, location, firstExercise) {
+    const area = this.TEMPLATE_AREA[templateKey] || 'full';
+    const pictureOf = id => {
+      const ex = id ? this.lookup(id) : null;
+      return ex ? (ex.gifUrl || ex.thumbnailUrl || null) : null;
+    };
+    const keys = [location === 'home' ? 'high_knees' : 'treadmill', ...this.WARMUPS[area]];
+    const steps = keys.map(key => {
+      const move = this.WARMUP_MOVES[key];
+      return { text: move.text, how: move.how, picture: pictureOf(move.gifId) };
+    });
+    if (firstExercise && firstExercise.name) {
+      steps.push({
+        text: `1 light set of ${firstExercise.name} (about half your normal weight)`,
+        how: ['Same movement as your first exercise, with a light weight.', 'Move slowly and feel the muscle work.'],
+        picture: firstExercise.gifUrl || firstExercise.thumbnailUrl || pictureOf(firstExercise.id)
+      });
+    }
+    return { area, minutes: 5, steps };
+  },
+
+  // ---------------------------------------------------------------------------
+  // Food tips per goal (general guidance, not medical advice)
+  // ---------------------------------------------------------------------------
+  FOOD: {
+    lose_weight: {
+      plate: '½ vegetables or salad · ¼ protein · ¼ carbs (rice, roti, potatoes)',
+      proteinPerKg: 1.8,
+      afterWorkout: 'Eat a normal meal with protein and vegetables within 1–2 hours. No need for a big "reward" meal.',
+      tips: [
+        'Fill half your plate with vegetables or salad first.',
+        'Eat protein at every meal. It keeps you full for longer.',
+        'Swap sugary drinks and juice for water, or tea and coffee without sugar.',
+        'Eat slowly and stop when you feel about 80% full.',
+        'Keep snacks simple: fruit, yogurt, a handful of nuts or a boiled egg.',
+        'Keep fried food and sweets for once or twice a week.',
+        'Don\'t skip meals and then overeat at night. Eat regular meals.',
+        'Small changes you can keep beat a strict diet you can\'t.'
+      ]
+    },
+    build_muscle: {
+      plate: '⅓ protein · ⅓ carbs (rice, oats, bread, potatoes) · ⅓ vegetables',
+      proteinPerKg: 1.8,
+      afterWorkout: 'Within 1–2 hours eat protein + carbs: chicken and rice, eggs and bread, or yogurt with fruit.',
+      tips: [
+        'Eat protein at every meal: about one or two palm-sized portions.',
+        'Eat 3 meals and 1–2 snacks. Don\'t train on an empty stomach.',
+        'Carbs (rice, oats, bread, potatoes) give you energy for hard sets.',
+        'A glass of milk or a bowl of yogurt is an easy protein snack.',
+        'Eggs, chicken, fish, lentils, beans and cheese are good, cheap protein.',
+        'Muscles grow while you rest: sleep 7–9 hours.',
+        'Weigh yourself once a week. A slow gain (about 0.25 kg a week) is ideal.'
+      ]
+    },
+    gain_weight: {
+      plate: '½ carbs (rice, roti, potatoes, pasta) · ¼ protein · ¼ vegetables, plus some healthy fat',
+      proteinPerKg: 1.6,
+      afterWorkout: 'Eat a big meal with protein and carbs within 1–2 hours, for example rice, chicken and a glass of milk.',
+      tips: [
+        'Eat 3 meals and 2–3 snacks every day. Set reminders if you forget.',
+        'Add healthy calories: nuts, peanut butter, olive oil, dried fruit, whole milk.',
+        'If eating more is hard, drink it: a milk shake with banana, oats and peanut butter.',
+        'Eat a little more at each meal: one extra spoon of rice, one extra egg.',
+        'Don\'t drink a lot of water just before meals. It fills you up.',
+        'Aim to gain about 0.25–0.5 kg a week. Check your weight once a week.',
+        'Eat protein at every meal so more of the weight you gain is muscle.'
+      ]
+    },
+    get_stronger: {
+      plate: '⅓ protein · ⅓ carbs · ⅓ vegetables',
+      proteinPerKg: 1.8,
+      afterWorkout: 'Within 1–2 hours eat protein + carbs, for example eggs with bread, or chicken with rice.',
+      tips: [
+        'Strength needs fuel. Don\'t lift heavy on an empty stomach.',
+        'Have some carbs 1–3 hours before training: oats, bread, rice or a banana.',
+        'Eat protein at every meal: eggs, chicken, fish, lentils, yogurt.',
+        'Drink water through the day. Even a little thirst makes you weaker.',
+        'Heavy lifting needs recovery: sleep 7–9 hours.',
+        'Don\'t cut calories hard while chasing strength. Eat enough to recover.'
+      ]
+    },
+    stay_fit: {
+      plate: '½ vegetables · ¼ protein · ¼ carbs',
+      proteinPerKg: 1.4,
+      afterWorkout: 'Have a normal balanced meal: some protein, some carbs and vegetables.',
+      tips: [
+        'Eat mostly simple foods: vegetables, fruit, whole grains and protein.',
+        'Drink a glass of water first when you feel hungry between meals.',
+        'Enjoy treats sometimes, just not every day.',
+        'Feeling weak in training? Eat a light snack about 1 hour before.',
+        'Cook at home more often. You control the oil and sugar.',
+        'Sleep 7–9 hours. Good sleep makes healthy eating easier.'
+      ]
+    }
+  },
+
+  PROTEIN_EXAMPLES: '1 egg ≈ 6 g · 100 g chicken ≈ 30 g · 1 cup cooked lentils ≈ 18 g · 1 cup milk ≈ 8 g · 1 cup yogurt ≈ 10 g',
+
+  getFoodGuide(goalId) {
+    return this.FOOD[goalId] || this.FOOD.stay_fit;
+  },
+
+  /** Same tip all day, a new one each day */
+  getFoodTipOfDay(goalId, date = new Date()) {
+    const tips = this.getFoodGuide(goalId).tips;
+    const day = Math.floor(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 86400000);
+    return tips[day % tips.length];
+  },
+
+  /** Daily protein in grams (rounded to 10) from body weight, or null without a weight */
+  getProteinTarget(goalId, kg) {
+    const w = Number(kg);
+    if (!w || w < 30 || w > 300) return null;
+    return Math.round((w * this.getFoodGuide(goalId).proteinPerKg) / 10) * 10;
+  },
+
+  COMEBACK_DAYS: 7,
+
+  /** Whole days since the last plan workout (null if none yet) */
+  daysSinceLastWorkout(plan) {
+    if (!plan || !plan.lastCompletedAt || !(Number(plan.completedSessions) > 0)) return null;
+    const last = new Date(plan.lastCompletedAt);
+    if (isNaN(last)) return null;
+    const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    return Math.round((startOf(new Date()) - startOf(last)) / 86400000);
+  },
+
+  // ---------------------------------------------------------------------------
+  // Monthly check-in (every 28 days since the plan started), like a trainer review
+  // ---------------------------------------------------------------------------
+  CHECKIN_DAYS: 28,
+
+  /** Number of the latest finished month (0 = first month not finished yet) */
+  checkinNumber(plan, now = new Date()) {
+    if (!plan || !plan.createdAt) return 0;
+    const start = new Date(plan.createdAt).getTime();
+    if (isNaN(start)) return 0;
+    return Math.max(0, Math.floor((now.getTime() - start) / (this.CHECKIN_DAYS * 86400000)));
+  },
+
+  /** True when a month is finished and its check-in was not opened yet */
+  isCheckinDue(plan, now = new Date()) {
+    const n = this.checkinNumber(plan, now);
+    return n > 0 && n > (Number(plan.checkinsSeen) || 0);
+  },
+
+  /**
+   * Month summary for check-in number n: workouts done vs planned, strength gains,
+   * body weight change and trainer advice. logs = workout logs, weights = [{date, kg}].
+   */
+  buildCheckin(plan, n, logs = [], weights = []) {
+    const dayMs = 86400000;
+    const created = new Date(plan.createdAt).getTime();
+    const from = created + (n - 1) * this.CHECKIN_DAYS * dayMs;
+    const to = created + n * this.CHECKIN_DAYS * dayMs;
+    const inMonth = t => t >= from && t < to;
+
+    const monthLogs = (logs || [])
+      .filter(l => l && l.completedAt && String(l.challengeId || '').startsWith('plan-'))
+      .filter(l => inMonth(new Date(l.completedAt).getTime()))
+      .sort((a, b) => new Date(a.completedAt) - new Date(b.completedAt));
+
+    const planned = (Number(plan.daysPerWeek) || 3) * 4;
+    const done = monthLogs.length;
+    const percent = Math.min(100, Math.round((done / planned) * 100));
+
+    // Strength: first vs last best set of each exercise this month
+    const byExercise = {};
+    monthLogs.forEach(log => {
+      (log.exercises || []).forEach(ex => {
+        if (!ex || !ex.id || ex.planSlot === 'cardio') return;
+        const sets = (ex.loggedSets || []).filter(s => s && s.done);
+        if (!sets.length) return;
+        const bestWeight = Math.max(...sets.map(s => Number(s.weight) || 0));
+        const bestReps = Math.max(...sets.map(s => Number(s.reps) || 0));
+        const rec = byExercise[ex.id] || (byExercise[ex.id] = { name: ex.name, first: null, last: null });
+        const point = { weight: bestWeight, reps: bestReps };
+        if (!rec.first) rec.first = point;
+        rec.last = point;
+      });
+    });
+    const gains = Object.values(byExercise)
+      .map(r => {
+        if (!r.first || !r.last) return null;
+        if (r.first.weight > 0 || r.last.weight > 0) {
+          const diff = Math.round((r.last.weight - r.first.weight) * 10) / 10;
+          return diff > 0 ? { name: r.name, text: `${r.first.weight} → ${r.last.weight} kg`, score: diff / Math.max(1, r.first.weight) } : null;
+        }
+        const diff = r.last.reps - r.first.reps;
+        return diff > 0 ? { name: r.name, text: `${r.first.reps} → ${r.last.reps} reps`, score: diff / Math.max(1, r.first.reps) } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    // Body weight: last weigh-in before/at the month start vs last one in the month
+    const ws = (weights || [])
+      .map(w => ({ t: new Date(w.date).getTime(), kg: Number(w.kg) }))
+      .filter(w => !isNaN(w.t) && w.kg > 0 && w.t < to)
+      .sort((a, b) => a.t - b.t);
+    let body = null;
+    if (ws.length >= 2) {
+      const before = ws.filter(w => w.t <= from);
+      const startW = before.length ? before[before.length - 1] : ws[0];
+      const endW = ws[ws.length - 1];
+      if (endW.t > startW.t) {
+        body = { from: startW.kg, to: endW.kg, diff: Math.round((endW.kg - startW.kg) * 10) / 10 };
+      }
+    }
+
+    // Trainer advice
+    const advice = [];
+    if (done === 0) {
+      advice.push('No plan workouts this month. That is okay, start again today. If time is the problem, choose fewer days or a shorter workout in "Edit plan".');
+    } else if (percent >= 90) {
+      advice.push('Great consistency! This is how bodies change. Keep the same days.');
+    } else if (percent >= 60) {
+      advice.push('Good work. Try to do every planned day next month: put your workouts in your calendar like a meeting.');
+    } else {
+      advice.push(`You did ${done} of ${planned} workouts. A plan you can follow beats a perfect plan: think about fewer days a week in "Edit plan".`);
+    }
+
+    if (body) {
+      const goal = plan.goal;
+      const down = body.diff < 0, up = body.diff > 0;
+      if (goal === 'lose_weight') {
+        if (down) advice.push(`You lost ${Math.abs(body.diff)} kg. Well done, about 2–4 kg a month is a healthy speed.`);
+        else advice.push('Your weight did not go down yet. Look at portions and sugary drinks first; small changes add up.');
+      } else if (goal === 'gain_weight' || goal === 'build_muscle') {
+        if (up) advice.push(`You gained ${body.diff} kg. Good: slow gains are mostly muscle when you train hard.`);
+        else advice.push('Your weight did not go up yet. Add one more meal or snack a day with protein.');
+      }
+    } else {
+      advice.push('Log your body weight once a week so next month I can show your change.');
+    }
+
+    if (done > 0 && !gains.length) {
+      advice.push('No weight increases yet. When all sets feel easy, add a little weight (1–2.5 kg) next time.');
+    }
+
+    let levelUp = false;
+    if (plan.level === 'Beginner' && n >= 2 && percent >= 75) {
+      levelUp = true;
+      advice.push('You trained well for 2 months. You may be ready for Intermediate: change your level in "Edit plan".');
+    }
+
+    advice.push('Next month: some exercises change, so your muscles keep learning. Keep adding a little weight or 1 more rep.');
+
+    return {
+      number: n,
+      fromDate: new Date(from),
+      toDate: new Date(to - dayMs),
+      done, planned, percent,
+      minutes: monthLogs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0),
+      gains, body, advice, levelUp
+    };
+  },
+
+  getTrainerTips(slotKey, location) {
+    if (!slotKey) return [];
+    return (location === 'home' && this.SLOT_TIPS[slotKey + '_home']) || this.SLOT_TIPS[slotKey] || [];
+  },
+
+  // ---------------------------------------------------------------------------
   // Schedule
   // ---------------------------------------------------------------------------
   getSchedule(goal, daysPerWeek) {
@@ -371,6 +704,19 @@ const TrainingPlan = {
       }
     }
 
+    // Back after a break (7+ days)? Like a trainer: an easier first workout back.
+    const daysAway = this.daysSinceLastWorkout(plan);
+    const comeback = daysAway !== null && daysAway >= this.COMEBACK_DAYS;
+    if (comeback) {
+      strength.forEach(ex => {
+        if (ex.planSets > 2) {
+          ex.planSets -= 1;
+          total -= 45 + ex.planRest;
+        }
+        ex.planComeback = true;
+      });
+    }
+
     const exercises = cardio ? strength.concat([cardio]) : strength;
     const estMinutes = Math.max(5, Math.round(total / 60 / 5) * 5);
 
@@ -386,6 +732,8 @@ const TrainingPlan = {
       location: loc,
       exercises,
       estMinutes,
+      daysAway,
+      comeback,
       loading: loading || !this.isReady()
     };
   }

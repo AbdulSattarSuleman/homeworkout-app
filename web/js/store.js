@@ -1301,6 +1301,8 @@ const HomeWorkoutStore = {
       }
       if (ex.equipment_tier) entry.equipment_tier = ex.equipment_tier;
       if (ex.planSlot) entry.planSlot = ex.planSlot;
+      if (ex.painArea) entry.painArea = ex.painArea;
+      if (ex.painSkipped) entry.painSkipped = true;
       return entry;
     });
 

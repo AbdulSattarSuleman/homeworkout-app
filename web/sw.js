@@ -2,7 +2,7 @@
 // IMPORTANT: when you change any ?v= number in web/index.html, change the SAME
 // number in PRECACHE_URLS below AND bump CACHE_NAME, or offline mode will miss files.
 // Whenever index.html or referenced assets change, bump the cache version here.
-const CACHE_NAME = 'hw-app-v3.28';
+const CACHE_NAME = 'hw-app-v3.32';
 const RUNTIME_CACHE = 'hw-runtime-v1';
 const RUNTIME_CACHE_LIMIT = 120; // pictures + animations kept for offline use
 
@@ -11,13 +11,13 @@ const PRECACHE_URLS = [
   './',
   'index.html',
   'manifest.json',
-  'css/homeworkout.css?v=3.28',
+  'css/homeworkout.css?v=3.32',
   'js/exercises.js?v=3.15',
-  'js/store.js?v=3.17',
-  'js/plan.js?v=3.27',
+  'js/store.js?v=3.30',
+  'js/plan.js?v=3.32',
   'js/visuals.js?v=3.15',
   'js/telemetry.js?v=3.15',
-  'js/homeworkout.js?v=3.28',
+  'js/homeworkout.js?v=3.32',
   'data/exercises_database.json',
   'assets/icons/icon-180.png',
   'assets/icons/icon-192.png',

@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   
   <!-- Pixel-Accurate Stylesheet -->
-  <link rel="stylesheet" href="css/homeworkout.css?v=3.28">
+  <link rel="stylesheet" href="css/homeworkout.css?v=3.32">
 </head>
 <body>
 
@@ -96,6 +96,9 @@
             </p>
           </div>
         </div>
+
+        <!-- Food tip of the day for the plan's goal (rendered by renderTodayCard) -->
+        <div id="todayFoodTip" hidden></div>
 
         <!-- Shown instead of Body Focus when the user has a plan (one clear thing to do) -->
         <button type="button" class="today-extra-link" id="todayExtraLink" hidden onclick="HomeWorkoutApp.openExerciseExplorer()">
@@ -321,6 +324,7 @@
         <span class="runner-badge primary" id="runnerTargetBadge">Target: Full Body</span>
         <span class="runner-badge" id="runnerEquipBadge">No Equipment</span>
         <button type="button" class="runner-swap-btn" id="runnerSwapBtn" style="display: none;" onclick="HomeWorkoutApp.openPlanSwapSheet()">🔁 Swap</button>
+        <button type="button" class="runner-swap-btn runner-hurt-btn" id="runnerHurtBtn" style="display: none;" onclick="HomeWorkoutApp.openPainSheet()">🩹 Hurts?</button>
       </div>
 
       <!-- Rest Countdown Banner (plan workouts, Feature 2) -->
@@ -774,10 +778,10 @@
 
   <!-- Application Logic Scripts -->
   <script src="js/exercises.js?v=3.15"></script>
-  <script src="js/store.js?v=3.17"></script>
-  <script src="js/plan.js?v=3.27"></script>
+  <script src="js/store.js?v=3.30"></script>
+  <script src="js/plan.js?v=3.32"></script>
   <script src="js/visuals.js?v=3.15"></script>
   <script src="js/telemetry.js?v=3.15"></script>
-  <script src="js/homeworkout.js?v=3.28"></script>
+  <script src="js/homeworkout.js?v=3.32"></script>
 </body>
 </html>
